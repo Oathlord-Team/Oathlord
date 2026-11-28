@@ -4,7 +4,6 @@ using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Prototypes;
 using Content.Shared.GameTicking;
 using Content.Shared.Popups;
-using Content.Shared.Station;
 using Content.Shared.Station.Systems;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Prototypes;
@@ -53,9 +52,6 @@ public sealed partial class OathlordEconomySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnEconomyMapInit(Entity<EconomyMapComponent> ent, ref MapInitEvent args)
     {
-        ent.Comp.TotalStored = GetTotalEconomyStored(ent.AsNullable());
-        DirtyField(ent.AsNullable(), nameof(EconomyMapComponent.TotalStored));
-
         _activeEconomies.Add(ent);
     }
 
@@ -117,16 +113,7 @@ public sealed partial class OathlordEconomySystem : EntitySystem
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return 0;
 
-        var total = 0;
-        foreach (var (currency, value) in ent.Comp.StoredCurrencies)
-        {
-            total += GetCurrencyTotal(currency, value);
-        }
-
-        ent.Comp.TotalStored = total;
-        DirtyField(ent, nameof(EconomyMapComponent.TotalStored));
-
-        return total;
+        return ent.Comp.TotalStored;
     }
 
     /// <summary>
@@ -193,36 +180,26 @@ public sealed partial class OathlordEconomySystem : EntitySystem
         DirtyField(ent, nameof(EconomyMapComponent.StoredCurrencies));
     }
 
-    public void AdjustStoredCurrencies(Entity<EconomyMapComponent?> ent, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> currencies)
-    {
-        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
-            return;
-
-        foreach (var (proto, _) in ent.Comp.StoredCurrencies)
-        {
-            if (!currencies.TryGetValue(proto, out var value))
-                continue;
-
-            ent.Comp.StoredCurrencies[proto] += value;
-        }
-
-        DirtyField(ent, nameof(EconomyMapComponent.StoredCurrencies));
-    }
-
     public void AdjustStoredCurrencies(Entity<EconomyMapComponent?> ent, ProtoId<EconomyCurrencyPrototype> currency, int value)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        foreach (var (proto, _) in ent.Comp.StoredCurrencies)
-        {
-            if (proto != currency)
-                continue;
+        if (!ent.Comp.StoredCurrencies.ContainsKey(currency))
+            return;
 
-            ent.Comp.StoredCurrencies[proto] += value;
-        }
-
+        ent.Comp.StoredCurrencies[currency] += value;
         DirtyField(ent, nameof(EconomyMapComponent.StoredCurrencies));
+
+        AdjustEconomyTotal(ent, GetCurrencyTotal(currency, value));
+    }
+
+    public Dictionary<ProtoId<EconomyCurrencyPrototype>, int> GetStoredCurrencies(Entity<EconomyMapComponent?> ent)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return new();
+
+        return ent.Comp.StoredCurrencies;
     }
 
     public void AdjustEconomyTotal(EntityUid entity, int value)
@@ -240,8 +217,6 @@ public sealed partial class OathlordEconomySystem : EntitySystem
 
         ent.Comp.TotalStored += value;
         DirtyField(ent, nameof(EconomyMapComponent.TotalStored));
-
-        Log.Info($"Total Stored: {ent.Comp.TotalStored}");
     }
 
     #endregion

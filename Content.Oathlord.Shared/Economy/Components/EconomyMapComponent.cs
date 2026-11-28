@@ -27,8 +27,7 @@ public sealed partial class EconomyMapComponent : Component
     public Dictionary<ProtoId<EconomyCurrencyPrototype>, int> StoredCurrencies = new();
 
     /// <summary>
-    /// Because we may want to look this value often (for UIs), we cache it here.
-    /// Use <see cref="GetTotalEconomyStored"/> method instead for getting this value.
+    /// The total amount of value the economy has.
     /// </summary>
     [DataField, AutoNetworkedField]
     public int TotalStored;

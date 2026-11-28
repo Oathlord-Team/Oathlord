@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Oathlord.Shared.Economy.Prototypes;
-using Content.Shared.Stacks;
+using Content.Shared.Popups;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.Oathlord.Shared.Economy.Systems;
@@ -11,7 +12,8 @@ namespace Content.Oathlord.Shared.Economy.Systems;
 /// </summary>
 public sealed partial class OathlordEconomySystem
 {
-    [Dependency] private SharedStackSystem _stack = default!;
+    [Dependency] private INetManager _net = default!;
+    [Dependency] private EconomyVaultSystem _vault = default!;
 
     /// <summary>
     /// Caching the values of the currencies, because economy is gonna use them a lot
@@ -63,30 +65,19 @@ public sealed partial class OathlordEconomySystem
     #endregion
 
     /// <summary>
-    /// Spawns the physical <see cref="EntProtoId"/> of the currencies provided
+    /// Spawns the physical <see cref="EntProtoId"/> of the currencies provided, from the vault
     /// </summary>
     private void SpawnPhysicalFromCurrencies(EntityUid target, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> currencies)
     {
         foreach (var (cur, amount) in currencies)
         {
-            // todo: if this gets called a lot, we can cache it later
-            if (!ProtoMan.Resolve(cur, out var currency) || amount <= 0)
+            if (amount <= 0)
                 continue;
 
-            var remaining = amount;
-            var maxCount = _stack.GetMaxCount(currency.EntityProto);
-
-            // Since coins have maximum of X (where X is the maxCount) coins per stack,
-            // we need to spawn more stack entities than usual if the machine requests more than X coins
-            while (remaining > 0)
+            if (_net.IsServer && !_vault.SpawnVaultCurrencies(target, cur, amount))
             {
-                PredictedTrySpawnNextTo(currency.EntityProto, target, out var spawned);
-                if (spawned is not { } spawnedCurrency)
-                    break;
-
-                var stackAmount = Math.Min(remaining, maxCount);
-                _stack.SetCount(spawnedCurrency, stackAmount);
-                remaining -= stackAmount;
+                _popup.PopupEntity("The are not enough coins in the vault to do the withdrawal", target, PopupType.Medium);
+                return;
             }
         }
     }

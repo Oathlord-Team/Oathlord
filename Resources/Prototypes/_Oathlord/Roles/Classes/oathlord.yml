@@ -12,6 +12,7 @@
   - !type:AddComponentSpecial
     components:
     - type: EconomyAccount
+      stored: 1000
 
 - type: playTimeTracker
   id: Wretch

@@ -18,6 +18,6 @@
   components:
   - type: EconomyMap
     storedCurrencies:
-      Na: 498
-      Nar: 19
-      Nara: 7
+      Na: 0
+      Nar: 0
+      Nara: 0

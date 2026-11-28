@@ -34,7 +34,7 @@ public sealed partial class EconomyTransactionWindow : FancyWindow
         if (economy.GetCurrentEconomy(owner) is not { } mapEconomy)
             return;
 
-        foreach (var (cur, value) in mapEconomy.Comp.StoredCurrencies)
+        foreach (var (cur, value) in economy.GetStoredCurrencies(mapEconomy.AsNullable()))
         {
             if (!protoMan.TryIndex(cur, out var currencyPrototype))
                 continue;

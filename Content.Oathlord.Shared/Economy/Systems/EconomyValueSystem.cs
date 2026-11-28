@@ -28,6 +28,17 @@ public sealed partial class EconomyValueSystem : EntitySystem
         return ent.Comp.Value;
     }
 
+    /// <summary>
+    /// Returns the base value of the entity in the economy.
+    /// </summary>
+    public int GetBaseValue(Entity<EconomyValueComponent?> ent)
+    {
+        if (!_economyValueQuery.Resolve(ent.Owner, ref ent.Comp))
+            return 0;
+
+        return ent.Comp.Value;
+    }
+
     [SubscribeLocalEvent]
     private void OnGetStackValue(Entity<StackComponent> ent, ref GetEconomyValueEvent args)
     {
