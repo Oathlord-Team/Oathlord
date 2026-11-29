@@ -1,15 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.Oathlord.Shared.Economy.Components;
-using Content.Oathlord.Shared.Economy.Prototypes;
+using Content.Shared.Body;
+using Content.Shared.Hands;
 using Content.Shared.Stacks;
+using Robust.Shared.Containers;
 using Robust.Shared.Network;
 using Robust.Shared.Physics.Events;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Oathlord.Shared.Economy.Systems;
 
+/// <summary>
+/// The vault is a big room in the economy that contains entity tiles with <see cref="VaultTileComponent"/>.
+///
+/// Those tiles detect all entities, and if they are of value, they modify the economy.
+/// If it's a container, it relays the add/removal to all contained entities.
+///
+/// In the vault, you usually store coins and items of value.
+///
+/// An item of value is considered an entity with <see cref="EconomyValueComponent"/>,
+/// and a currency is a combination of <see cref="EconomyCurrencyComponent"/> and <see cref="EconomyValueComponent"/>.
+/// </summary>
 public sealed partial class EconomyVaultSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;
@@ -19,82 +32,77 @@ public sealed partial class EconomyVaultSystem : EntitySystem
     [Dependency] private SharedStackSystem _stack = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
-    [Dependency] private EntityQuery<StackComponent> _stackQuery = default!;
-    [Dependency] private EntityQuery<EconomyValueComponent> _economyValueQuery = default!;
+    [Dependency] private EntityQuery<BodyComponent> _bodyQuery = default!;
+    [Dependency] private EntityQuery<VaultTileComponent> _vaultTileQuery = default!;
     [Dependency] private EntityQuery<EconomyCurrencyComponent> _economyCurrencyQuery = default!;
     [Dependency] private EntityQuery<ActiveVaultEntityComponent> _activeVaultQuery = default!;
+
+
+    /*
+        You may notice a lot of `_timing.ApplyingState` uses in this file.
+        If you must know why, read up on https://meowmew.mintlify.app/en/ss14-by-example/prediction-guide#igametiming-applyingstate
+
+        If you're too lazy to read, they mostly exist so UIs update the values correctly when displayed.
+     */
 
     [SubscribeLocalEvent]
     private void OnStartCollide(Entity<VaultTileComponent> ent, ref StartCollideEvent args)
     {
+        if (_timing.ApplyingState)
+            return;
+
         var other = args.OtherEntity;
+        if (_bodyQuery.HasComp(ent)) // i don't wanna deal with people getting detected
+            return;
+
         if (_activeVaultQuery.HasComp(other))
             return; // don't do any operations if we are colliding with another vault tile
 
-        if (!_economyValueQuery.TryComp(args.OtherEntity, out var value) || _economy.GetCurrentEconomy(other) is not { } economy)
-            return;
-
-        ent.Comp.Stored.Add(other);
-        Dirty(ent);
-
-        EnsureComp<ActiveVaultEntityComponent>(other);
-
-        // If it's a currency, we must register it to the economy
-        if (_economyCurrencyQuery.TryComp(other, out var currency))
-        {
-            var amount = _stack.GetCount(other);
-            _economy.AdjustStoredCurrencies(economy.AsNullable(), currency.Currency, amount);
-
-            return;
-        }
-
-        // Otherwise, just register it to the total economy amount
-        var actual = _value.GetValue((args.OtherEntity, value));
-        _economy.AdjustEconomyTotal(ent, actual);
+        AddToVault(ent.AsNullable(), other);
     }
 
     [SubscribeLocalEvent]
     private void OnEndCollide(Entity<VaultTileComponent> ent, ref EndCollideEvent args)
     {
-        var other = args.OtherEntity;
-        if (!ent.Comp.Stored.Contains(other))
+        if (_timing.ApplyingState)
             return;
 
-        RemCompDeferred<ActiveVaultEntityComponent>(other);
-
-        ent.Comp.Stored.Remove(other);
-        Dirty(ent);
+        var other = args.OtherEntity;
+        RemoveFromVault(ent.AsNullable(), other);
     }
 
     [SubscribeLocalEvent]
-    private void OnShutdown(Entity<ActiveVaultEntityComponent> ent, ref ComponentShutdown args)
+    private void OnPicked(Entity<ActiveVaultEntityComponent> ent, ref GotEquippedHandEvent args)
     {
         if (_timing.ApplyingState)
             return;
 
-        if (!_economyValueQuery.TryComp(ent, out var value) || _economy.GetCurrentEconomy(ent) is not { } economy)
+        // in case the item did not trigger EndCollide when getting picked up
+        if (ent.Comp.VaultTile is not { } vault)
             return;
 
-        // Unregister everything from here on below
-        if (_economyCurrencyQuery.TryComp(ent, out var currency))
-        {
-            var amount = _stack.GetCount(ent.Owner);
-            _economy.AdjustStoredCurrencies(economy.AsNullable(), currency.Currency, -amount);
+        RemoveFromVault(vault, ent);
+    }
 
+    [SubscribeLocalEvent]
+    private void OnInsertedIntoVaultContainer(Entity<ActiveVaultEntityComponent> ent, ref EntInsertedIntoContainerMessage args)
+    {
+        if (_timing.ApplyingState)
             return;
-        }
 
-        var actual = _value.GetValue((ent, value));
-        _economy.AdjustEconomyTotal(ent, -actual);
+        if (ent.Comp.VaultTile is not { } vault)
+            return;
+
+        AddToVault(vault, args.Entity);
     }
 
     [SubscribeLocalEvent]
     private void OnStackChanged(Entity<ActiveVaultEntityComponent> ent, ref StackCountChangedEvent args)
     {
-        // Too lazy to explain, check out https://meowmew.mintlify.app/en/ss14-by-example/prediction-guide#igametiming-applyingstate
         if (_timing.ApplyingState)
             return;
 
+        // I fucking hate this btw but im tired
         if (_economy.GetCurrentEconomy(ent) is not { } economy)
             return;
 
@@ -109,60 +117,128 @@ public sealed partial class EconomyVaultSystem : EntitySystem
         _economy.AdjustEconomyTotal(ent, actual);
     }
 
-    /// <summary>
-    /// Gathers currencies from all vault tiles, and splits or transfers them to a target entity.
-    /// </summary>
-    /// <param name="target">The target entity to send the currencies to</param>
-    /// <param name="proto">The prototype of the currency we want to gather</param>
-    /// <param name="amount">The amount we want to gather</param>
-    /// <returns></returns>
-    public bool SpawnVaultCurrencies(EntityUid target, ProtoId<EconomyCurrencyPrototype> proto, int amount)
+    [SubscribeLocalEvent]
+    private void OnGetCurrenciesVault(Entity<EconomyCurrencyComponent> ent, ref GetVaultCurrenciesEvent args)
     {
-        // We can't get entities outside pvs...
-        if (_net.IsClient)
-            return false;
+        var remaining = args.Remaining;
+        if (ent.Comp.Currency != args.Currency || remaining <= 0)
+            return;
 
-        var targetCoords = Transform(target).Coordinates;
-        var reached = 0;
+        var coords = Transform(args.Target).Coordinates;
+        var count = _stack.GetCount(ent.Owner);
 
-        var eqe = EntityQueryEnumerator<VaultTileComponent>();
-        while (eqe.MoveNext(out _, out var vault))
+        if (count > remaining)
         {
-            foreach (var stored in vault.Stored)
-            {
-                var remaining = amount - reached;
-                if (remaining <= 0)
-                    break;
+            if (_stack.Split(ent.Owner, remaining, coords) == null)
+                return;
 
-                if (!_economyCurrencyQuery.TryComp(stored, out var currency) || !_stackQuery.TryComp(stored, out var stack))
-                    continue;
-
-                if (currency.Currency != proto)
-                    continue;
-
-                Entity<StackComponent> stacked = (stored, stack);
-
-                var count = _stack.GetCount(stacked.AsNullable());
-                if (count > remaining)
-                {
-                    if (_stack.Split(stacked.AsNullable(), remaining, targetCoords) == null)
-                        continue;
-
-                    reached += remaining;
-                }
-                else
-                {
-                    _transform.SetWorldPosition(stored, targetCoords.Position);
-                    RemCompDeferred<ActiveVaultEntityComponent>(stored);
-
-                    reached += count;
-                }
-            }
-
-            if (reached >= amount)
-                break; // we're done once this amount is reached...
+            args.Remaining = 0;
         }
+        else
+        {
+            _transform.SetWorldPosition(ent, coords.Position);
 
-        return reached == amount;
+            if (args.VaultTile is { } vaultTile)
+                RemoveFromVault(vaultTile, ent);
+
+            args.Remaining -= count;
+        }
     }
+
+    [SubscribeLocalEvent]
+    private void OnGetCurrenciesVault(Entity<ContainerManagerComponent> ent, ref GetVaultCurrenciesEvent args)
+    {
+        foreach (var cont in ent.Comp.Containers)
+        {
+            foreach (var entity in cont.Value.ContainedEntities.ToArray())
+            {
+                if (args.Remaining <= 0)
+                    return;
+
+                RaiseLocalEvent(entity, ref args);
+            }
+        }
+    }
+
+    #region Economy Values Vault
+
+    [SubscribeLocalEvent]
+    private void OnValueAddedToVault(Entity<EconomyValueComponent> ent, ref AddedToVaultEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        var actual = _value.GetValue(ent.AsNullable());
+        _economy.AdjustEconomyTotal(ent, actual);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnCurrencyAddedToVault(Entity<EconomyCurrencyComponent> ent, ref AddedToVaultEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        var amount = _stack.GetCount(ent.Owner);
+        _economy.AdjustStoredCurrencies(args.Economy, ent.Comp.Currency, amount);
+
+        args.Handled = true;
+    }
+
+    [SubscribeLocalEvent]
+    private void OnValueRemovedFromVault(Entity<EconomyValueComponent> ent, ref RemovedFromVaultEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        var actual = _value.GetValue(ent.AsNullable());
+        _economy.AdjustEconomyTotal(ent, -actual);
+    }
+
+    [SubscribeLocalEvent]
+    private void OnCurrencyRemovedFromVault(Entity<EconomyCurrencyComponent> ent, ref RemovedFromVaultEvent args)
+    {
+        if (_timing.ApplyingState)
+            return;
+
+        if (args.Handled)
+            return;
+
+        var amount = _stack.GetCount(ent.Owner);
+        _economy.AdjustStoredCurrencies(args.Economy, ent.Comp.Currency, -amount);
+
+        args.Handled = true;
+    }
+
+    #endregion
+
+    #region Container Vault
+
+    [SubscribeLocalEvent]
+    private void OnContainerAddedToVault(Entity<ContainerManagerComponent> ent, ref AddedToVaultEvent args)
+    {
+        // Containers simply relay the add/removal to all the entities inside recursively
+        var vault = args.VaultTile;
+        foreach (var cont in ent.Comp.Containers)
+        {
+            foreach (var entity in cont.Value.ContainedEntities.ToArray())
+            {
+                AddToVault(vault, entity);
+            }
+        }
+    }
+
+    [SubscribeLocalEvent]
+    private void OnContainerRemovedToVault(Entity<ContainerManagerComponent> ent, ref RemovedFromVaultEvent args)
+    {
+        var vault = args.VaultTile;
+        foreach (var cont in ent.Comp.Containers)
+        {
+            foreach (var entity in cont.Value.ContainedEntities.ToArray())
+            {
+                RemoveFromVault(vault, entity);
+            }
+        }
+    }
+
+    #endregion
 }

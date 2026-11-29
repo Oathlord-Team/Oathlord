@@ -11,8 +11,8 @@ namespace Content.Oathlord.Shared.Economy.Components;
 public sealed partial class EconomyValueComponent : Component
 {
     /// <summary>
-    /// The value of the item
+    /// The value of the item.
     /// </summary>
     [DataField]
-    public int Value;
+    public int Value = 1;
 }

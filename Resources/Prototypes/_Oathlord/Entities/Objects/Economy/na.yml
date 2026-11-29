@@ -17,7 +17,7 @@
     count: 1
     baseLayer: base
   - type: Appearance
-  - type: EconomyValue
+  - type: EconomyValue # 1 by default
   - type: EconomyCurrency
 
 
@@ -28,8 +28,6 @@
   description: The coin that is used by the economy.
   categories: [ ForkFiltered ]
   components:
-  - type: EconomyValue
-    value: 1
   - type: EconomyCurrency
     currency: Na
   - type: Stack

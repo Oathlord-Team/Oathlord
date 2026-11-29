@@ -12,33 +12,6 @@ public sealed partial class EconomyValueSystem : EntitySystem
 {
     [Dependency] private EntityQuery<EconomyValueComponent> _economyValueQuery = default!;
 
-    /// <summary>
-    /// Returns the value of the entity in the economy.
-    /// </summary>
-    public int GetValue(Entity<EconomyValueComponent?> ent)
-    {
-        if (!_economyValueQuery.Resolve(ent.Owner, ref ent.Comp))
-            return 0;
-
-        var ev = new GetEconomyValueEvent(ent.Comp.Value);
-        RaiseLocalEvent(ent, ref ev);
-        if (ev.Handled)
-            return ev.NewValue;
-
-        return ent.Comp.Value;
-    }
-
-    /// <summary>
-    /// Returns the base value of the entity in the economy.
-    /// </summary>
-    public int GetBaseValue(Entity<EconomyValueComponent?> ent)
-    {
-        if (!_economyValueQuery.Resolve(ent.Owner, ref ent.Comp))
-            return 0;
-
-        return ent.Comp.Value;
-    }
-
     [SubscribeLocalEvent]
     private void OnGetStackValue(Entity<StackComponent> ent, ref GetEconomyValueEvent args)
     {
@@ -65,6 +38,33 @@ public sealed partial class EconomyValueSystem : EntitySystem
         args.NewValue = nestedItemsValue + args.Current;
 
         args.Handled = true;
+    }
+
+    /// <summary>
+    /// Returns the value of the entity in the economy.
+    /// </summary>
+    public int GetValue(Entity<EconomyValueComponent?> ent)
+    {
+        if (!_economyValueQuery.Resolve(ent.Owner, ref ent.Comp))
+            return 0;
+
+        var ev = new GetEconomyValueEvent(ent.Comp.Value);
+        RaiseLocalEvent(ent, ref ev);
+        if (ev.Handled)
+            return ev.NewValue;
+
+        return ent.Comp.Value;
+    }
+
+    /// <summary>
+    /// Returns the base value of the entity in the economy.
+    /// </summary>
+    public int GetBaseValue(Entity<EconomyValueComponent?> ent)
+    {
+        if (!_economyValueQuery.Resolve(ent.Owner, ref ent.Comp))
+            return 0;
+
+        return ent.Comp.Value;
     }
 
     /// <summary>
