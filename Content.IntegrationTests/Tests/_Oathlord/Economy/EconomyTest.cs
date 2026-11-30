@@ -5,10 +5,9 @@ using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Prototypes;
 using Content.Oathlord.Shared.Economy.Systems;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
-namespace Content.IntegrationTests.Tests._Oathlord;
+namespace Content.IntegrationTests.Tests._Oathlord.Economy;
 
 /// TODO: Add loan support sometime
 public sealed class EconomyTest : GameTest

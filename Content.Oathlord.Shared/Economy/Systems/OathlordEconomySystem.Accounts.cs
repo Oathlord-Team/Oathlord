@@ -102,13 +102,7 @@ public sealed partial class OathlordEconomySystem
         if (total == 0)
             return false;
 
-        // Accounts don't store individual currencies, only economy does.
-        // Unlike depositing, withdrawing automatically also withdraws from the vault and gives you the physical coins directly (subject to change).
-        if (GetCurrentEconomy(ent.Owner) is not { } economy || !TryWithdrawFromEconomy(economy.AsNullable(), toGive))
-            return false;
-
         WithdrawFromAccount(ent, total, initiator);
-
         return true;
     }
 

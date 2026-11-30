@@ -77,7 +77,7 @@ public sealed partial class OathlordEconomySystem
             return;
         }
 
-        SpawnPhysicalFromCurrencies(ent.Owner, toTransact);
+        SpawnPhysicalFromCurrencies(ent, toTransact);
 
         _popup.PopupCursor("Transaction successful. The currencies should appear on the ground!", actor, PopupType.Medium);
         _audio.PlayPredicted(ent.Comp.WithdrawSound, ent, actor);
