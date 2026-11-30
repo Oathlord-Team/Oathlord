@@ -12,13 +12,11 @@ public sealed partial class EconomyVaultSystem
     /// Adds an entity to a vault tile
     /// </summary>
     /// <param name="ent">The vault tile</param>
+    /// <param name="economy">The economy</param>
     /// <param name="uid">The entity to add</param>
-    public void AddToVault(Entity<VaultTileComponent?> ent, EntityUid uid)
+    public void AddToVault(Entity<VaultTileComponent?> ent, Entity<EconomyMapComponent> economy, EntityUid uid)
     {
         if (!_vaultTileQuery.Resolve(ent.Owner, ref ent.Comp))
-            return;
-
-        if (_economy.GetCurrentEconomy(uid) is not { } economy)
             return;
 
         // We are not using a hashset because, even though it de-dupes elements,
@@ -40,16 +38,30 @@ public sealed partial class EconomyVaultSystem
     }
 
     /// <summary>
-    /// Removes an entity from a vault tile
+    /// Adds an entity to a vault tile
     /// </summary>
     /// <param name="ent">The vault tile</param>
-    /// <param name="uid">The entity to remove</param>
-    public void RemoveFromVault(Entity<VaultTileComponent?> ent, EntityUid uid)
+    /// <param name="uid">The entity to add</param>
+    public void AddToVault(Entity<VaultTileComponent?> ent, EntityUid uid)
     {
         if (!_vaultTileQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        if (_economy.GetCurrentEconomy(ent) is not { } economy)
+        if (_economy.GetCurrentEconomy(uid) is not { } economy)
+            return;
+
+        AddToVault(ent, economy, uid);
+    }
+
+    /// <summary>
+    /// Removes an entity from a vault tile
+    /// </summary>
+    /// <param name="ent">The vault tile</param>
+    /// <param name="economy">The economy</param>
+    /// <param name="uid">The entity to remove</param>
+    public void RemoveFromVault(Entity<VaultTileComponent?> ent, Entity<EconomyMapComponent> economy, EntityUid uid)
+    {
+        if (!_vaultTileQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
         if (!ent.Comp.Stored.Contains(uid))
@@ -63,6 +75,22 @@ public sealed partial class EconomyVaultSystem
         RaiseLocalEvent(uid, ref ev);
 
         RemCompDeferred<ActiveVaultEntityComponent>(uid);
+    }
+
+    /// <summary>
+    /// Removes an entity from a vault tile
+    /// </summary>
+    /// <param name="ent">The vault tile</param>
+    /// <param name="uid">The entity to remove</param>
+    public void RemoveFromVault(Entity<VaultTileComponent?> ent, EntityUid uid)
+    {
+        if (!_vaultTileQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        if (_economy.GetCurrentEconomy(ent) is not { } economy)
+            return;
+
+        RemoveFromVault(ent, economy, uid);
     }
 
     /// <summary>

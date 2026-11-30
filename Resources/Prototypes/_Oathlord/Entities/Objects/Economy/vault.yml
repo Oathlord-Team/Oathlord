@@ -2,8 +2,8 @@
 
 - type: entity
   id: FloorVaultEntity
-  name: vault
-  description: A magical tile that detects all the goods.
+  name: vault detector
+  description: A magical symbol that detects all the goods.
   placement:
     mode: SnapgridCenter
     snap:
@@ -16,17 +16,12 @@
   - type: SyncSprite
   - type: Clickable
   - type: Sprite
-    sprite: Tiles/TileEntities/liquid-lava.rsi
+    sprite: _Oathlord/Objects/Economy/vault_tile.rsi
     drawdepth: BelowFloor
+    state: vault_tile
   - type: Icon
-    sprite: Tiles/TileEntities/liquid-lava.rsi
-    state: full
-  - type: IconSmooth
-    key: lava
-    states:
-    - !type:CornerSpriteSmoothing
-      mask: [ lava, walls ]
-      base: water
+    sprite: _Oathlord/Objects/Economy/vault_tile.rsi
+    state: vault_tile
   - type: Physics
     bodyType: Static
   - type: Fixtures

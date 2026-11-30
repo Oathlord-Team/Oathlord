@@ -52,7 +52,7 @@ public sealed partial class EconomyVaultSystem : EntitySystem
             return;
 
         var other = args.OtherEntity;
-        if (_bodyQuery.HasComp(ent)) // i don't wanna deal with people getting detected
+        if (_bodyQuery.HasComp(other)) // i don't wanna deal with people getting detected
             return;
 
         if (_activeVaultQuery.HasComp(other))
@@ -165,8 +165,10 @@ public sealed partial class EconomyVaultSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnValueAddedToVault(Entity<EconomyValueComponent> ent, ref AddedToVaultEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || _economyCurrencyQuery.HasComp(ent))
             return;
+
+        Log.Info($"ValueAdded: {ToPrettyString(ent)} value={ent.Comp.Value} handled={args.Handled}");
 
         var actual = _value.GetValue(ent.AsNullable());
         _economy.AdjustEconomyTotal(ent, actual);
@@ -187,7 +189,7 @@ public sealed partial class EconomyVaultSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnValueRemovedFromVault(Entity<EconomyValueComponent> ent, ref RemovedFromVaultEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || _economyCurrencyQuery.HasComp(ent))
             return;
 
         var actual = _value.GetValue(ent.AsNullable());
