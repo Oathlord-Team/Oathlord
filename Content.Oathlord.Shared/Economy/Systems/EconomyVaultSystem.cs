@@ -168,8 +168,6 @@ public sealed partial class EconomyVaultSystem : EntitySystem
         if (args.Handled || _economyCurrencyQuery.HasComp(ent))
             return;
 
-        Log.Info($"ValueAdded: {ToPrettyString(ent)} value={ent.Comp.Value} handled={args.Handled}");
-
         var actual = _value.GetValue(ent.AsNullable());
         _economy.AdjustEconomyTotal(ent, actual);
     }
