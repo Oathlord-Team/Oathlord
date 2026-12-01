@@ -1,8 +1,9 @@
 <controls:LedgerWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="using:Content.Oathlord.Client.Economy.Ledger"
-    xmlns:ol="using:Content.Oathlord.Client.UserInterface.Controls.Book"
     Title="Ledger"
     MinSize="600 600">
-    <ol:BookContainer Name="LedgerBook"/>
+    <ScrollContainer HScrollEnabled="False">
+        <TableContainer Name="AccountContainer" Columns="2"/>
+    </ScrollContainer>
 </controls:LedgerWindow>

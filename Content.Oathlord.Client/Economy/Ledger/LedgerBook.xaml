@@ -1,5 +1,0 @@
-<controls:LedgerBook
-    xmlns="https://spacestation14.io"
-    xmlns:controls="using:Content.Oathlord.Client.Economy.Ledger">
-
-</controls:LedgerBook>

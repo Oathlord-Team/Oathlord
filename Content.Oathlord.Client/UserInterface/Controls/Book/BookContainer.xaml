@@ -1,9 +1,0 @@
-<controls:BookContainer
-    xmlns="https://spacestation14.io"
-    xmlns:controls="clr-namespace:Content.Oathlord.Client.UserInterface.Controls.Book">
-    <HBox Name="PageContainer" Access="Internal"/>
-    <HBox Name="ButtonsContainer" HorizontalExpand="True">
-        <Button Name="PrevButton" Text="Previous" HorizontalAlignment="Left"/>
-        <Button Name="NextButton" Text="Next" HorizontalAlignment="Right"/>
-    </HBox>
-</controls:BookContainer>
