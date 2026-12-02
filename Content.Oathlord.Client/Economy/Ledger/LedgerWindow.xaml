@@ -2,8 +2,12 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="using:Content.Oathlord.Client.Economy.Ledger"
     Title="Ledger"
-    MinSize="600 600">
-    <ScrollContainer HScrollEnabled="False">
-        <VBox Name="AccountContainer" VerticalAlignment="Top" Margin="0 6"/>
-    </ScrollContainer>
+    MinSize="600 600"
+    Resizable="False">
+    <VBox>
+        <ScrollContainer HScrollEnabled="False" VerticalExpand="True" HorizontalExpand="True">
+            <VBox Name="AccountContainer" VerticalAlignment="Top" Margin="12"/>
+        </ScrollContainer>
+        <Label Text="A strange book that holds all accounts registered to the economy" StyleClasses="WindowFooterText" Align="Center" VerticalAlignment="Bottom" Margin="12"/>
+    </VBox>
 </controls:LedgerWindow>

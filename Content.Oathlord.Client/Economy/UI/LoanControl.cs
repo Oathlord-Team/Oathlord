@@ -14,11 +14,11 @@ namespace Content.Oathlord.Client.Economy.UI;
 [GenerateTypedNameReferences]
 public sealed partial class LoanControl : Control
 {
-    private LoanData _loan;
+    private Shared.Economy.LoanData _loan;
 
-    public Action<LoanData>? PayLoanRequest;
+    public Action<Shared.Economy.LoanData>? PayLoanRequest;
 
-    public LoanControl(LoanData loan, float interest)
+    public LoanControl(Shared.Economy.LoanData loan, float interest)
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);

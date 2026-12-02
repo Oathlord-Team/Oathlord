@@ -15,7 +15,7 @@ namespace Content.Oathlord.Client.Economy.UI;
 [GenerateTypedNameReferences]
 public sealed partial class EconomyGrantLoanWindow : FancyWindow
 {
-    public Action<LoanData>? GrantLoanRequest;
+    public Action<Shared.Economy.LoanData>? GrantLoanRequest;
 
     public EconomyGrantLoanWindow()
     {
@@ -32,7 +32,7 @@ public sealed partial class EconomyGrantLoanWindow : FancyWindow
         if (!float.TryParse(DueTimeLoanEdit.Text, out var timeSpan) || timeSpan <= 0)
             return;
 
-        var loanData = new LoanData
+        var loanData = new Shared.Economy.LoanData
         {
             Amount = amount,
             DueTime = TimeSpan.FromMinutes(timeSpan),

@@ -18,7 +18,7 @@ public sealed partial class EconomyMapComponent : Component
     /// All the active accounts in this economy
     /// </summary>
     [DataField, AutoNetworkedField]
-    public HashSet<EntityUid> ActiveAccounts = new();
+    public List<Economy.AccountData> ActiveAccounts = new();
 
     /// <summary>
     /// The currencies we currently have stored

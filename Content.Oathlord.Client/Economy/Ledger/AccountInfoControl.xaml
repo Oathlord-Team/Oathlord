@@ -2,7 +2,7 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="using:Content.Oathlord.Client.Economy.Ledger"
     xmlns:ol="using:Content.Oathlord.Client.UserInterface.Controls">
-    <ol:ColorRect BackgroundColor="#8A9A5B" BorderColor="#8A9A5B" BorderThickness="2"/>
+    <ol:ColorRect BorderThickness="3" BorderColor="#e0ac69"/>
     <BoxContainer Margin="16">
         <Label Name="AccountName"/>
     </BoxContainer>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Prototypes;
 using Content.Shared.GameTicking;
@@ -27,7 +28,6 @@ public sealed partial class OathlordEconomySystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
 
     [Dependency] private EntityQuery<EconomyMapComponent> _econMapQuery = default!;
-    [Dependency] private EntityQuery<EconomyAccountComponent> _econAccountQuery = default!;
 
     /// <summary>
     /// All active economies loaded, gets cleared when a round restarts
@@ -72,10 +72,13 @@ public sealed partial class OathlordEconomySystem : EntitySystem
     /// <summary>
     /// Adds an account to all active economies.
     /// </summary>
-    public void AddAccountToEconomy(EntityUid account)
+    public void AddAccountToEconomy(AccountData account)
     {
         foreach (var econ in _activeEconomies)
         {
+            if (GetAccount(econ.AsNullable(), account.Name) != null)
+                continue; // don't add duplicate accounts...
+
             econ.Comp.ActiveAccounts.Add(account);
             DirtyField(econ.AsNullable(), nameof(EconomyMapComponent.ActiveAccounts));
         }
@@ -84,11 +87,14 @@ public sealed partial class OathlordEconomySystem : EntitySystem
     /// <summary>
     /// Removes an account from all active economies
     /// </summary>
-    public void RemoveAccountFromEconomy(EntityUid account)
+    public void RemoveAccountFromEconomy(AccountData account)
     {
         foreach (var econ in _activeEconomies)
         {
-            econ.Comp.ActiveAccounts.Remove(account);
+            if (GetAccount(econ.AsNullable(), account.Name) is not { } acc)
+                continue;
+
+            econ.Comp.ActiveAccounts.Remove(acc);
             DirtyField(econ.AsNullable(), nameof(EconomyMapComponent.ActiveAccounts));
         }
     }

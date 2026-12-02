@@ -40,7 +40,7 @@ public sealed class EconomyTransactionMessage : BoundUserInterfaceMessage
     /// <summary>
     /// The entity that is the target of this transaction
     /// </summary>
-    public NetEntity? TransactEntity;
+    public string AccountName;
 
     /// <summary>
     /// The amount of currencies to withdraw from this account.
@@ -52,9 +52,9 @@ public sealed class EconomyTransactionMessage : BoundUserInterfaceMessage
     /// </summary>
     public EconomyTransaction Type;
 
-    public EconomyTransactionMessage(NetEntity? transactEntity, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toTransact, EconomyTransaction type)
+    public EconomyTransactionMessage(string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toTransact, EconomyTransaction type)
     {
-        TransactEntity = transactEntity;
+        AccountName = accountName;
         ToTransact = toTransact;
         Type = type;
     }
@@ -64,18 +64,18 @@ public sealed class EconomyTransactionMessage : BoundUserInterfaceMessage
 public sealed class EconomyAddLoanMessage : BoundUserInterfaceMessage
 {
     /// <summary>
-    /// The entity that is the target of this transaction
+    /// The account that was the target of this transaction
     /// </summary>
-    public NetEntity? TransactEntity;
+    public string AccountName;
 
     /// <summary>
     /// The loan to add to this account
     /// </summary>
     public LoanData Loan;
 
-    public EconomyAddLoanMessage(LoanData loan, NetEntity? transactEntity)
+    public EconomyAddLoanMessage(LoanData loan, string accountName)
     {
-        TransactEntity = transactEntity;
+        AccountName = accountName;
         Loan = loan;
     }
 }
@@ -86,16 +86,16 @@ public sealed class EconomyPayLoanMessage : BoundUserInterfaceMessage
     /// <summary>
     /// The entity that is the target of this transaction
     /// </summary>
-    public NetEntity? TransactEntity;
+    public string AccountName;
 
     /// <summary>
     /// The loan to pay from this account
     /// </summary>
     public LoanData Loan;
 
-    public EconomyPayLoanMessage(LoanData loan, NetEntity? transactEntity)
+    public EconomyPayLoanMessage(LoanData loan, string accountName)
     {
-        TransactEntity = transactEntity;
+        AccountName = accountName;
         Loan = loan;
     }
 }

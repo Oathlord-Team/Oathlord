@@ -9,9 +9,10 @@
   supervisors: job-supervisors-nobody
   setPreference: true
   special:
-  - !type:AddComponentSpecial
-    components:
-    - type: EconomyAccount
+  - !type:EntityEffectSpecial
+    effects:
+    - !type:RegisterAccount
+      stored: 1000
 
 - type: playTimeTracker
   id: Wretch
@@ -26,9 +27,10 @@
   supervisors: job-supervisors-nobody
   setPreference: true
   special:
-  - !type:AddComponentSpecial
-    components:
-    - type: EconomyAccount
+  - !type:EntityEffectSpecial
+    effects:
+    - !type:RegisterAccount
+      stored: 1000
 
 - type: playTimeTracker
   id: Metalsmith

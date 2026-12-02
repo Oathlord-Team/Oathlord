@@ -33,7 +33,7 @@ public sealed partial class LedgerWindow : FancyWindow
         AccountContainer.Children.Clear();
         foreach (var account in economy.Comp.ActiveAccounts)
         {
-            var info = new AccountInfoControl(account, _entMan);
+            var info = new AccountInfoControl(account);
             AccountContainer.AddChild(info);
         }
     }

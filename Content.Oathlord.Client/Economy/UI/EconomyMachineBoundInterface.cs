@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Oathlord.Shared.Economy;
 using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Prototypes;
 using Content.Oathlord.Shared.Economy.Systems;
@@ -28,21 +29,21 @@ public sealed partial class EconomyMachineBoundInterface(EntityUid owner, Enum u
        _window.RequestPayLoan += RequestPayLoan;
     }
 
-    private void RequestPayLoan(NetEntity? entity, LoanData loan)
+    private void RequestPayLoan(string accountName, LoanData loan)
     {
-        SendPredictedMessage(new EconomyPayLoanMessage(loan, entity));
+        SendPredictedMessage(new EconomyPayLoanMessage(loan, accountName));
         _window?.UpdateInfo();
     }
 
-    private void RequestGrantLoan(NetEntity? entity, LoanData loan)
+    private void RequestGrantLoan(string accountName, LoanData loan)
     {
-        SendPredictedMessage(new EconomyAddLoanMessage(loan, entity));
+        SendPredictedMessage(new EconomyAddLoanMessage(loan, accountName));
         _window?.UpdateInfo();
     }
 
-    private void RequestTransaction(NetEntity? entity, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> currencies, EconomyTransaction type)
+    private void RequestTransaction(string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> currencies, EconomyTransaction type)
     {
-        SendPredictedMessage(new EconomyTransactionMessage(entity, currencies, type));
+        SendPredictedMessage(new EconomyTransactionMessage(accountName, currencies, type));
         _window?.UpdateInfo();
     }
 }

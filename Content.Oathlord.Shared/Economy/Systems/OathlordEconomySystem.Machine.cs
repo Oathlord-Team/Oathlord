@@ -25,31 +25,34 @@ public sealed partial class OathlordEconomySystem
 
     private void OnTransaction(Entity<EconomyMachineComponent> ent, ref EconomyTransactionMessage args)
     {
+        if (GetCurrentEconomy(ent) is not { } economy || args.Actor is not { Valid: true } actor)
+            return;
+
         switch (args.Type)
         {
             case EconomyTransaction.Withdraw:
-                Withdraw(ent, args);
+                Withdraw(ent, args, economy, actor);
                 break;
             case EconomyTransaction.Deposit:
-                Deposit(ent, args);
+                Deposit(ent, args, economy, actor);
                 break;
         }
     }
 
     private void OnAddLoan(Entity<EconomyMachineComponent> ent, ref EconomyAddLoanMessage args)
     {
-        if (GetTransactEntity(args.TransactEntity) is not { } user)
+        if (GetCurrentEconomy(ent) is not { } economy)
             return;
 
-        AddLoan(user, args.Loan);
+        AddLoan(economy.AsNullable(), args.AccountName, args.Loan);
     }
 
     private void OnPayLoan(Entity<EconomyMachineComponent> ent, ref EconomyPayLoanMessage args)
     {
-        if (GetTransactEntity(args.TransactEntity) is not { } user|| args.Actor is not { Valid: true } actor)
+        if (GetCurrentEconomy(ent) is not { } economy || args.Actor is not { Valid: true } actor)
             return;
 
-        if (!TryPayLoan(user, args.Loan))
+        if (!TryPayLoan(economy.AsNullable(), args.AccountName, args.Loan))
         {
             _popup.PopupCursor("Denied loan payment. Is there enough money in the account?", actor, PopupType.SmallCaution);
             _audio.PlayPredicted(ent.Comp.FailSound, ent, actor);
@@ -63,13 +66,10 @@ public sealed partial class OathlordEconomySystem
 
     #endregion
 
-    private void Withdraw(Entity<EconomyMachineComponent> ent, EconomyTransactionMessage args)
+    private void Withdraw(Entity<EconomyMachineComponent> ent, EconomyTransactionMessage args, Entity<EconomyMapComponent> economy, EntityUid actor)
     {
-        if (GetTransactEntity(args.TransactEntity) is not { } user || args.Actor is not { Valid: true } actor)
-            return;
-
         var toTransact = args.ToTransact;
-        if (!WithdrawFromAccount(user, toTransact, actor))
+        if (!WithdrawFromAccount(economy.AsNullable(), args.AccountName, toTransact, actor))
         {
             _popup.PopupCursor("Transaction denied. Invalid input, or not enough money in the bank.", actor, PopupType.SmallCaution);
             _audio.PlayPredicted(ent.Comp.FailSound, ent, actor);
@@ -77,18 +77,16 @@ public sealed partial class OathlordEconomySystem
             return;
         }
 
+        // Withdrawing should fetch currencies automatically from the vault
         SpawnPhysicalFromCurrencies(ent, toTransact);
 
         _popup.PopupCursor("Transaction successful. The currencies should appear on the ground!", actor, PopupType.Medium);
         _audio.PlayPredicted(ent.Comp.WithdrawSound, ent, actor);
     }
 
-    private void Deposit(Entity<EconomyMachineComponent> ent, EconomyTransactionMessage args)
+    private void Deposit(Entity<EconomyMachineComponent> ent, EconomyTransactionMessage args, Entity<EconomyMapComponent> economy, EntityUid actor)
     {
-        if (GetTransactEntity(args.TransactEntity) is not { } user || args.Actor is not { Valid: true } actor)
-            return;
-
-        if (!DepositToAccount(user, args.ToTransact, actor))
+        if (!DepositToAccount(economy.AsNullable(), args.AccountName, args.ToTransact, actor))
         {
             _popup.PopupCursor("Transaction denied. Invalid input, or not enough money in the bank.", actor, PopupType.SmallCaution);
             _audio.PlayPredicted(ent.Comp.FailSound, ent, actor);
@@ -98,16 +96,5 @@ public sealed partial class OathlordEconomySystem
 
         _popup.PopupCursor("Transaction successful. The account has been updated!", actor, PopupType.Medium);
         _audio.PlayPredicted(ent.Comp.SuccessSound, ent, actor);
-    }
-
-    /// <summary>
-    /// Boilerplate to convert the transact entity from NetEntity to EntityUid
-    /// </summary>
-    private EntityUid? GetTransactEntity(NetEntity? entity)
-    {
-        if (entity is not { } withdrawEntity)
-            return null;
-
-        return GetEntity(withdrawEntity);
     }
 }
