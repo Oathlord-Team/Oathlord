@@ -11,8 +11,12 @@ public sealed partial class AccountInfoControl : Control
     public AccountInfoControl(EntityUid account, IEntityManager entMan)
     {
         RobustXamlLoader.Load(this);
-
         AccountName.Text = Identity.Name(account, entMan);
+    }
+
+    public AccountInfoControl()
+    {
+        RobustXamlLoader.Load(this);
     }
 }
 

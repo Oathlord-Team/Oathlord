@@ -1,7 +1,9 @@
+using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 
 namespace Content.Oathlord.Client.Economy.Ledger;
 
+[UsedImplicitly]
 public sealed class LedgerBoundInterface(EntityUid owner, Enum uiKey) : BoundUserInterface(owner, uiKey)
 {
     private LedgerWindow? _ledgerWindow;
@@ -11,6 +13,7 @@ public sealed class LedgerBoundInterface(EntityUid owner, Enum uiKey) : BoundUse
         base.Open();
 
         _ledgerWindow = this.CreateWindow<LedgerWindow>();
+        _ledgerWindow.SetOwner(Owner);
+        _ledgerWindow.Populate();
     }
 }
-

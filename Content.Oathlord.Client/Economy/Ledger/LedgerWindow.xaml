@@ -4,6 +4,6 @@
     Title="Ledger"
     MinSize="600 600">
     <ScrollContainer HScrollEnabled="False">
-        <TableContainer Name="AccountContainer" Columns="2"/>
+        <VBox Name="AccountContainer" VerticalAlignment="Top" Margin="0 6"/>
     </ScrollContainer>
 </controls:LedgerWindow>

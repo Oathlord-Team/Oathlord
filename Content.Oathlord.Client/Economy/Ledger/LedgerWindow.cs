@@ -8,18 +8,19 @@ namespace Content.Oathlord.Client.Economy.Ledger;
 [GenerateTypedNameReferences]
 public sealed partial class LedgerWindow : FancyWindow
 {
+    [Dependency] private IEntityManager _entMan = default!;
     private OathlordEconomySystem _oathlord;
 
     private EntityUid _owner;
 
-    public LedgerWindow(IEntityManager entMan)
+    public LedgerWindow()
     {
         RobustXamlLoader.Load(this);
 
-        _oathlord = entMan.System<OathlordEconomySystem>();
+        _oathlord = _entMan.System<OathlordEconomySystem>();
     }
 
-    private void SetOwner(EntityUid owner)
+    public void SetOwner(EntityUid owner)
     {
         _owner = owner;
     }
@@ -29,6 +30,11 @@ public sealed partial class LedgerWindow : FancyWindow
         if (_oathlord.GetCurrentEconomy(_owner) is not { } economy)
             return;
 
-        
+        AccountContainer.Children.Clear();
+        foreach (var account in economy.Comp.ActiveAccounts)
+        {
+            var info = new AccountInfoControl(account, _entMan);
+            AccountContainer.AddChild(info);
+        }
     }
 }
