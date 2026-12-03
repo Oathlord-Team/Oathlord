@@ -4,7 +4,6 @@
   parent: BaseStructure
   id: EconomyMachine
   name: Transaction Machine
-  suffix: Prototype
   description: This machine is used for doing transaction operations on individual accounts.
   categories: [ ForkFiltered ]
   components:
@@ -25,7 +24,6 @@
   parent: BaseStructure
   id: Ledger
   name: Ledger
-  suffix: Prototype
   description: This book is used to find information about accounts.
   categories: [ ForkFiltered ]
   components:
