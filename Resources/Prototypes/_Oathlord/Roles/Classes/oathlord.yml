@@ -8,11 +8,6 @@
   icon: "ClassIconWretch"
   supervisors: job-supervisors-nobody
   setPreference: true
-  special:
-  - !type:EntityEffectSpecial
-    effects:
-    - !type:RegisterAccount
-      stored: 1000
 
 - type: playTimeTracker
   id: Wretch
@@ -26,11 +21,6 @@
   icon: "ClassIconMetalsmith"
   supervisors: job-supervisors-nobody
   setPreference: true
-  special:
-  - !type:EntityEffectSpecial
-    effects:
-    - !type:RegisterAccount
-      stored: 1000
 
 - type: playTimeTracker
   id: Metalsmith

@@ -38,4 +38,11 @@ public sealed partial class EconomyMapComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float LoanInterest = 0.1f;
+
+    /// <summary>
+    /// In order to generate a unique ID for this economy's accounts,
+    /// we need to increment it. Since there can be multiple economies, it's better to store this in the component.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public int AccountId;
 }

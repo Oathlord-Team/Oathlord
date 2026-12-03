@@ -40,6 +40,23 @@ public sealed partial class EconomyMachineWindow : FancyWindow
         DepositButton.OnPressed += _ => OpenTransactionMenu(EconomyTransaction.Deposit);
 
         LoansButton.OnPressed += LoansButtonOnOnPressed;
+
+        ConfirmAccountButton.OnPressed += ConfirmAccountButtonOnOnPressed;
+    }
+
+    private void ConfirmAccountButtonOnOnPressed(BaseButton.ButtonEventArgs obj)
+    {
+        var name = AccountNameLineEdit.Text;
+        var password = AccountPasswordLineEdit.Text;
+
+        // We don't want malf clients to bypass this,
+        // so we validate the name/passwords on the server.
+        var ev = new RequestAccountConfirmation(name, password);
+        _entMan.RaisePredictiveEvent(ev);
+        if (!ev.Handled)
+            return;
+
+        SetupAccountUi(name);
     }
 
     private void LoansButtonOnOnPressed(BaseButton.ButtonEventArgs obj)
@@ -64,14 +81,12 @@ public sealed partial class EconomyMachineWindow : FancyWindow
         CloseOtherWindows();
     }
 
-    private void BtnOnOnPressed(BaseButton.ButtonEventArgs _, string accountName)
+    private void SetupAccountUi(string accountName)
     {
         CloseOtherWindows();
 
         _selectedAccount = accountName;
         SetupAccount(accountName);
-
-        SelectInfo.Visible = false;
     }
 
     private void OpenTransactionMenu(EconomyTransaction type)
@@ -96,21 +111,8 @@ public sealed partial class EconomyMachineWindow : FancyWindow
 
     public void Populate()
     {
-        Accounts.Children.Clear();
-        if (_economyMap is not { } econ)
-            return;
-
-        foreach (var account in econ.Comp.ActiveAccounts)
-        {
-            var name = account.Name;
-            var btn = new Button
-            {
-                Text = name,
-            };
-            Accounts.AddChild(btn);
-
-            btn.OnPressed += args => BtnOnOnPressed(args, name);
-        }
+        AccountNameLineEdit.Text = string.Empty;
+        AccountPasswordLineEdit.Text = string.Empty;
     }
 
     public void SetOwner(EntityUid owner)

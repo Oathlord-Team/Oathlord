@@ -16,7 +16,13 @@ public partial record struct AccountData
     /// The name of this account.
     /// For players, it automatically gets assigned to their name once the round starts.
     /// </summary>
-    public string Name;
+    public string Name = string.Empty;
+
+    /// <summary>
+    /// THe password of this account.
+    /// This is required to do operations on it.
+    /// </summary>
+    public string Password = string.Empty;
 
     /// <summary>
     /// The current amount of currency this entity has stored in the bank.
@@ -39,12 +45,19 @@ public partial record struct AccountData
     /// </summary>
     public List<TransactionData> Transactions = new();
 
+    public AccountData(string name, string password, int stored = 0)
+    {
+        Name = name;
+        Password = password;
+        Stored = stored;
+    }
+
     public bool Equals(AccountData? other)
     {
         if (other is not { } accountData)
             return false;
 
-        return accountData.Name == Name;
+        return accountData.Name == Name && accountData.Password == Password;
     }
 
     public override int GetHashCode()

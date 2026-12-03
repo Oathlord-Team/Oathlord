@@ -12,6 +12,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <ScrollContainer HScrollEnabled="False" VerticalExpand="True" HorizontalExpand="True">
             <VBox Name="AccountContainer" VerticalAlignment="Top" Margin="12"/>
         </ScrollContainer>
-        <Label Text="A strange book that holds all accounts registered to the economy" StyleClasses="WindowFooterText" Align="Center" VerticalAlignment="Bottom" Margin="12"/>
+        <Label Text="A strange book that holds all accounts registered to the economy"
+               StyleClasses="WindowFooterText" Align="Center"
+               VerticalAlignment="Bottom"
+               Margin="12"/>
     </VBox>
 </controls:LedgerWindow>

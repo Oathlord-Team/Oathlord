@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Linq;
 using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Prototypes;
 using Content.Shared.GameTicking;
@@ -30,7 +29,7 @@ public sealed partial class OathlordEconomySystem : EntitySystem
     [Dependency] private EntityQuery<EconomyMapComponent> _econMapQuery = default!;
 
     /// <summary>
-    /// All active economies loaded, gets cleared when a round restarts
+    /// All active economies loaded, gets cleared when a round restarts.
     /// </summary>
     [ViewVariables]
     private HashSet<Entity<EconomyMapComponent>> _activeEconomies = new();
@@ -67,36 +66,101 @@ public sealed partial class OathlordEconomySystem : EntitySystem
         _activeEconomies.Clear();
     }
 
+    [EventSubscription]
+    private void OnRequestAccountConfirmation(RequestAccountConfirmation msg, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity is not { Valid: true } player)
+            return;
+
+        if (GetCurrentEconomy(player) is not { } economy)
+            return;
+
+        if (GetAccount(economy.AsNullable(), msg.Name, msg.Password) == null)
+        {
+            _popup.PopupCursor("You entered incorrect account details", player, PopupType.MediumCaution);
+            return;
+        }
+
+        msg.Handled = true;
+    }
+
+    [SubscribeLocalEvent]
+    private void OnPlayerSpawn(PlayerSpawnCompleteEvent ev)
+    {
+        // We automatically register all players into the economy
+        if (GetCurrentEconomy(ev.Mob) is not { } economy)
+            return;
+
+        var nullableEconomy = economy.AsNullable();
+
+        var account = CreateAccount(nullableEconomy, Name(ev.Mob), 0);
+        AddAccountToEconomy(nullableEconomy, account);
+    }
+
     #region Public API
 
     /// <summary>
-    /// Adds an account to all active economies.
+    /// Adds an account to an economy.
     /// </summary>
-    public void AddAccountToEconomy(AccountData account)
+    public void AddAccountToEconomy(Entity<EconomyMapComponent?> ent, AccountData account)
     {
-        foreach (var econ in _activeEconomies)
-        {
-            if (GetAccount(econ.AsNullable(), account.Name) != null)
-                continue; // don't add duplicate accounts...
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
 
-            econ.Comp.ActiveAccounts.Add(account);
-            DirtyField(econ.AsNullable(), nameof(EconomyMapComponent.ActiveAccounts));
-        }
+        if (GetAccount(ent, account.Name) != null)
+            return; // don't add duplicate accounts...
+
+        ent.Comp.ActiveAccounts.Add(account);
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
     }
 
     /// <summary>
-    /// Removes an account from all active economies
+    /// Removes an account from an economy
     /// </summary>
-    public void RemoveAccountFromEconomy(AccountData account)
+    public void RemoveAccountFromEconomy(Entity<EconomyMapComponent?> ent, AccountData account)
     {
-        foreach (var econ in _activeEconomies)
-        {
-            if (GetAccount(econ.AsNullable(), account.Name) is not { } acc)
-                continue;
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
 
-            econ.Comp.ActiveAccounts.Remove(acc);
-            DirtyField(econ.AsNullable(), nameof(EconomyMapComponent.ActiveAccounts));
-        }
+        if (GetAccount(ent, account.Name) is not { } acc)
+            return;
+
+        ent.Comp.ActiveAccounts.Remove(acc);
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
+    }
+
+    /// <summary>
+    /// Creates an account for a specific economy.
+    /// This function does not register the account, use <see cref="AddAccountToEconomy"/>.
+    /// </summary>
+    /// <param name="ent">The economy</param>
+    /// <param name="name">The name of account</param>
+    /// <param name="stored">How much money do we have on the account</param>
+    /// <returns></returns>
+    public AccountData CreateAccount(Entity<EconomyMapComponent?> ent, string name, int stored)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return new();
+
+        var account = CreateAccount(name, ent.Comp.AccountId, stored);
+
+        ent.Comp.AccountId++;
+        DirtyField(ent, nameof(EconomyMapComponent.AccountId));
+
+        return account;
+    }
+
+    /// <summary>
+    /// Creates and returns an <see cref="AccountData"/> instance.
+    /// </summary>
+    /// <param name="name">The name of the account</param>
+    /// <param name="passwordId">The unique identifier, for the password</param>
+    /// <param name="stored">How much money do we have on the account</param>
+    public AccountData CreateAccount(string name, int passwordId, int stored)
+    {
+        // todo: make the letters more random
+        var password = $"ACC{passwordId:D4}"; // fun fact: D creates leading 0s
+        return new AccountData(name, password, stored);
     }
 
     /// <summary>
@@ -186,7 +250,9 @@ public sealed partial class OathlordEconomySystem : EntitySystem
         DirtyField(ent, nameof(EconomyMapComponent.StoredCurrencies));
 
         foreach (var (cur, value) in currencies)
+        {
             AdjustEconomyTotal(ent, GetCurrencyTotal(cur, value));
+        }
     }
 
     /// <summary>
@@ -308,4 +374,16 @@ public enum EconomyTransaction : byte
 {
     Withdraw,
     Deposit,
+}
+
+/// <summary>
+/// Raised from client to server, in order to check if the account has correct details.
+/// </summary>
+/// <param name="name">The name of the account</param>
+/// <param name="password">The password of the account</param>
+[Serializable, NetSerializable]
+public sealed class RequestAccountConfirmation(string name, string password) : HandledEntityEventArgs
+{
+    public string Name = name;
+    public string Password = password;
 }

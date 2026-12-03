@@ -7,6 +7,9 @@ using Robust.Client.UserInterface.XAML;
 
 namespace Content.Oathlord.Client.Economy.Ledger;
 
+/// <summary>
+/// A ledger, in simple terms, is a book that holds data about all the accounts in the economy, and displays them to the viewer.
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class LedgerWindow : FancyWindow
 {

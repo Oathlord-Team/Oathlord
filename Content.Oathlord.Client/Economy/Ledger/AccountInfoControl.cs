@@ -7,6 +7,9 @@ using Robust.Client.UserInterface.XAML;
 
 namespace Content.Oathlord.Client.Economy.Ledger;
 
+/// <summary>
+/// A control that displays details about an account in the economy
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class AccountInfoControl : Control
 {
@@ -14,7 +17,8 @@ public sealed partial class AccountInfoControl : Control
     {
         RobustXamlLoader.Load(this);
 
-        AccountName.Text = $"Name: {account.Name}";
+        AccountName.Text =     $"Name: {account.Name}";
+        AccountPassword.Text = $"Password: {account.Password}";
     }
 
     public AccountInfoControl()

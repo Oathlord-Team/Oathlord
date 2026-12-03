@@ -50,7 +50,7 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Withdraws a specified amount of currencies from an account.
     /// </summary>
-    /// <param name="ent">The account to withdraw from</param>
+    /// <param name="ent">The economy from</param>
     /// <param name="accountName">The name of the account</param>
     /// <param name="toGive">The amount of currencies to withdraw from the economy, to give to the player</param>
     /// <returns>If the withdrawing was successful</returns>
@@ -60,7 +60,7 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Withdraws a specified amount of currency to an account.
     /// </summary>
-    /// <param name="ent">The account to withdraw from</param>
+    /// <param name="ent">The economy</param>
     /// <param name="accountName">The name of the account</param>
     /// <param name="amount">The amount to withdraw, make sure its positive as negative values or zero won't work</param>
     public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, string accountName, int amount) =>
@@ -102,7 +102,7 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Deposits a specified amount of currencies to an account.
     /// </summary>
-    /// <param name="ent">The account to deposit to</param>
+    /// <param name="ent">The economy</param>
     /// <param name="accountName">The name of the account</param>
     /// <param name="toDeposit">The amount of currencies to withdraw from the economy, to deposit to the account</param>
     public void DepositToAccount(Entity<EconomyMapComponent?> ent, string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit) =>
@@ -111,7 +111,7 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Deposits a specified amount of currencies to an account.
     /// </summary>
-    /// <param name="ent">The account to deposit to</param>
+    /// <param name="ent">The economy</param>
     /// <param name="accountName">The name of the account</param>
     /// <param name="toDeposit">The amount of currencies to withdraw from the economy, to deposit to the account</param>
     /// <param name="depositee">The entity that initiated this deposit (usually the operator of the bank machine)</param>
@@ -146,6 +146,9 @@ public sealed partial class OathlordEconomySystem
         return true;
     }
 
+    /// <summary>
+    /// Returns an account based on the name
+    /// </summary>
     public AccountData? GetAccount(Entity<EconomyMapComponent?> ent, string accountName)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
@@ -160,6 +163,21 @@ public sealed partial class OathlordEconomySystem
         return null;
     }
 
+    /// <summary>
+    /// Returns an account based on the name
+    /// </summary>
+    public AccountData? GetAccount(Entity<EconomyMapComponent?> ent, string accountName, string password)
+    {
+        var account = GetAccount(ent, accountName);
+        if (account is not { } acc)
+            return null;
+
+        return acc.Password == password ? acc : null;
+    }
+
+    /// <summary>
+    /// Adjusts the value of the account by a certain amount
+    /// </summary>
     public void ModifyAccount(Entity<EconomyMapComponent?> ent, AccountData account, int amount)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
@@ -176,6 +194,9 @@ public sealed partial class OathlordEconomySystem
         DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
     }
 
+    /// <summary>
+    /// Sets the value of the account by a certain amount
+    /// </summary>
     public void ModifySetAccount(Entity<EconomyMapComponent?> ent, AccountData account, int amount)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
@@ -192,6 +213,9 @@ public sealed partial class OathlordEconomySystem
         DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
     }
 
+    /// <summary>
+    /// Adds a loan to an account
+    /// </summary>
     public void AddAccountLoan(Entity<EconomyMapComponent?> ent, AccountData account, LoanData loan)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
@@ -208,6 +232,9 @@ public sealed partial class OathlordEconomySystem
         DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
     }
 
+    /// <summary>
+    /// Adds a transaction to an account
+    /// </summary>
     public void AddAccountTransaction(Entity<EconomyMapComponent?> ent, AccountData account, TransactionData transaction)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
@@ -224,6 +251,11 @@ public sealed partial class OathlordEconomySystem
         DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
     }
 
+    /// <summary>
+    /// Pays a loan on the account.
+    /// Outputs the amount we need to pay as <see cref="toPay"/>.
+    /// </summary>
+    /// <returns>True if we were able to pay it, false if not</returns>
     public bool ModifyAccountLoan(Entity<EconomyMapComponent?> ent, AccountData account, LoanData loan, out int toPay)
     {
         toPay = 0;
@@ -277,7 +309,7 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Validates and adds a loan to an account
     /// </summary>
-    /// <param name="ent">The account</param>
+    /// <param name="ent">The economy</param>
     /// <param name="accountName">The name of the account</param>
     /// <param name="loan">The loan to add to the account</param>
     public void AddLoan(Entity<EconomyMapComponent?> ent, string accountName, LoanData loan)
@@ -301,7 +333,7 @@ public sealed partial class OathlordEconomySystem
     /// Attempts to pay a loan with the account's stored amount.
     /// It uses the economy's current interest rate to calculate the final price
     /// </summary>
-    /// <param name="ent">The account</param>
+    /// <param name="ent">The economy</param>
     /// <param name="accountName">The name of the account</param>
     /// <param name="loan">The loan to pay from the entity's account</param>
     /// <returns>True if the loan was paid, false otherwise</returns>
@@ -330,7 +362,8 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Adds a transaction to this account's transaction history
     /// </summary>
-    /// <param name="ent">The account</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountName">The name of the account</param>
     /// <param name="type">The type of transaction</param>
     /// <param name="amount">The amount that played in this transaction</param>
     /// <param name="initiator">The initiator of this transaction</param>

@@ -5,9 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <controls:AccountInfoControl
     xmlns="https://spacestation14.io"
     xmlns:controls="using:Content.Oathlord.Client.Economy.Ledger"
-    xmlns:ol="using:Content.Oathlord.Client.UserInterface.Controls">
+    xmlns:ol="using:Content.Oathlord.Client.UserInterface.Controls"
+    xmlns:upstream="using:Content.Client.UserInterface.Controls">
     <ol:ColorRect BorderThickness="3" BorderColor="#e0ac69"/>
-    <BoxContainer Margin="16">
+    <HBox Margin="16 8 16 8" SeparationOverride="16" Align="Center">
         <Label Name="AccountName"/>
-    </BoxContainer>
+        <upstream:Separator Thickness="16" ColorOverride="#e0ac69" VerticalExpand="True" MinSize="3 32"/>
+        <Label Name="AccountPassword"/>
+    </HBox>
 </controls:AccountInfoControl>
