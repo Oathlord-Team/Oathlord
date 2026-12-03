@@ -18,16 +18,16 @@ public sealed partial class EconomyMachineWindow : FancyWindow
     [Dependency] private IPrototypeManager _protoMan = default!;
     private readonly OathlordEconomySystem _economy;
 
-    public Action<string, Dictionary<ProtoId<EconomyCurrencyPrototype>, int>, EconomyTransaction>? RequestTransaction;
-    public Action<string, LoanData>? RequestGrantLoan;
-    public Action<string, LoanData>? RequestPayLoan;
+    public Action<AccountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int>, EconomyTransaction>? RequestTransaction;
+    public Action<AccountData, LoanData>? RequestGrantLoan;
+    public Action<AccountData, LoanData>? RequestPayLoan;
 
     private EconomyTransactionWindow? _transactionWindow;
     private EconomyLoanWindow? _loanWindow;
 
     private EntityUid _owner;
     private Entity<EconomyMapComponent>? _economyMap;
-    private string? _selectedAccount;
+    private AccountData? _selectedAccount;
 
     public EconomyMachineWindow()
     {
@@ -56,16 +56,23 @@ public sealed partial class EconomyMachineWindow : FancyWindow
         if (!ev.Handled)
             return;
 
-        SetupAccountUi(name);
+        if (_economy.GetCurrentEconomy(_owner) is not { } econ)
+            return;
+
+        var account = _economy.GetAccount(econ.AsNullable(), name, password);
+        if (account is not { } acc)
+            return;
+
+        SetupAccountUi(acc);
     }
 
     private void LoansButtonOnOnPressed(BaseButton.ButtonEventArgs obj)
     {
         _loanWindow?.Close();
-        if (_selectedAccount is not { } selectedAccount|| _economyMap is not { } econMap)
+        if (_selectedAccount is not { } selectedAccount || _economyMap is not { } econMap)
             return;
 
-        _loanWindow = new EconomyLoanWindow(_economy, econMap, _selectedAccount);
+        _loanWindow = new EconomyLoanWindow(_economy, econMap, selectedAccount);
         _loanWindow.OnClose += () => _loanWindow = null;
 
         _loanWindow.GrantLoanRequest += data => RequestGrantLoan?.Invoke(selectedAccount, data);
@@ -81,12 +88,12 @@ public sealed partial class EconomyMachineWindow : FancyWindow
         CloseOtherWindows();
     }
 
-    private void SetupAccountUi(string accountName)
+    private void SetupAccountUi(AccountData account)
     {
         CloseOtherWindows();
 
-        _selectedAccount = accountName;
-        SetupAccount(accountName);
+        _selectedAccount = account;
+        SetupAccount(account);
     }
 
     private void OpenTransactionMenu(EconomyTransaction type)
@@ -124,16 +131,11 @@ public sealed partial class EconomyMachineWindow : FancyWindow
     /// <summary>
     /// Sets up anything related to the account
     /// </summary>
-    private void SetupAccount(string accountName)
+    private void SetupAccount(AccountData account)
     {
         TransactionHistory.Children.Clear();
-        if (_economyMap is not { } economyMap)
-            return;
 
-        if (_economy.GetAccount(economyMap.AsNullable(), accountName) is not { } account)
-            return;
-
-        AccountName.Text = $"Name: {accountName}";
+        AccountName.Text = $"Name: {account.Name}";
         AccountStored.Text = StoredText(account.Stored);
 
         foreach (var transaction in account.Transactions)
@@ -148,23 +150,20 @@ public sealed partial class EconomyMachineWindow : FancyWindow
     /// <summary>
     /// Updates the UI controls (and subwindows) to show the updated values.
     /// </summary>
-    public void UpdateInfo()
+    public void UpdateInfo(AccountData? account)
     {
-        if (_selectedAccount is not { } selectedAccount || _economyMap is not { } econMap)
+        _selectedAccount = account;
+        if (_selectedAccount is not { } selectedAccount)
             return;
 
-        if (_economy.GetAccount(econMap.AsNullable(), selectedAccount) is not { } account)
-            return;
-
-        AccountStored.Text = StoredText(account.Stored);
-
+        AccountStored.Text = StoredText(selectedAccount.Stored);
         if (_loanWindow is { } loanWindow)
         {
-            loanWindow.Populate();
+            loanWindow.Populate(account);
         }
 
         TransactionHistory.Children.Clear();
-        foreach (var transaction in account.Transactions)
+        foreach (var transaction in selectedAccount.Transactions)
         {
             var historyControl = new TransactionHistoryControl(transaction);
             TransactionHistory.AddChild(historyControl);
@@ -192,11 +191,11 @@ public sealed partial class EconomyMachineWindow : FancyWindow
     /// Raises a <see cref="RequestTransaction"/> event
     /// </summary>
     private void RaiseTransaction(
-        string accountName,
+        AccountData account,
         Dictionary<ProtoId<EconomyCurrencyPrototype>, int> currencies,
         EconomyTransaction type)
     {
-        RequestTransaction?.Invoke(accountName, currencies, type);
+        RequestTransaction?.Invoke(account, currencies, type);
     }
 
     private string GetWindowName(EconomyTransaction type)

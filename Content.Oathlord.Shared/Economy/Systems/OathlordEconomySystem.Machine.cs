@@ -44,7 +44,7 @@ public sealed partial class OathlordEconomySystem
         if (GetCurrentEconomy(ent) is not { } economy)
             return;
 
-        AddLoan(economy.AsNullable(), args.AccountName, args.Loan);
+        AddLoan(economy.AsNullable(), args.Account, args.Loan);
     }
 
     private void OnPayLoan(Entity<EconomyMachineComponent> ent, ref EconomyPayLoanMessage args)
@@ -52,7 +52,7 @@ public sealed partial class OathlordEconomySystem
         if (GetCurrentEconomy(ent) is not { } economy || args.Actor is not { Valid: true } actor)
             return;
 
-        if (!TryPayLoan(economy.AsNullable(), args.AccountName, args.Loan))
+        if (!TryPayLoan(economy.AsNullable(), args.Account, args.Loan))
         {
             _popup.PopupCursor("Denied loan payment. Is there enough money in the account?", actor, PopupType.SmallCaution);
             _audio.PlayPredicted(ent.Comp.FailSound, ent, actor);
@@ -69,7 +69,7 @@ public sealed partial class OathlordEconomySystem
     private void Withdraw(Entity<EconomyMachineComponent> ent, EconomyTransactionMessage args, Entity<EconomyMapComponent> economy, EntityUid actor)
     {
         var toTransact = args.ToTransact;
-        if (!WithdrawFromAccount(economy.AsNullable(), args.AccountName, toTransact, actor))
+        if (!WithdrawFromAccount(economy.AsNullable(), args.Account, toTransact, actor))
         {
             _popup.PopupCursor("Transaction denied. Invalid input, or not enough money in the bank.", actor, PopupType.SmallCaution);
             _audio.PlayPredicted(ent.Comp.FailSound, ent, actor);
@@ -86,7 +86,7 @@ public sealed partial class OathlordEconomySystem
 
     private void Deposit(Entity<EconomyMachineComponent> ent, EconomyTransactionMessage args, Entity<EconomyMapComponent> economy, EntityUid actor)
     {
-        if (!DepositToAccount(economy.AsNullable(), args.AccountName, args.ToTransact, actor))
+        if (!DepositToAccount(economy.AsNullable(), args.Account, args.ToTransact, actor))
         {
             _popup.PopupCursor("Transaction denied. Invalid input, or not enough money in the bank.", actor, PopupType.SmallCaution);
             _audio.PlayPredicted(ent.Comp.FailSound, ent, actor);

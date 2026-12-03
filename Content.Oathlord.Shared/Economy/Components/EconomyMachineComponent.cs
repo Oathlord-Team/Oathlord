@@ -38,9 +38,9 @@ public sealed partial class EconomyMachineComponent : Component
 public sealed class EconomyTransactionMessage : BoundUserInterfaceMessage
 {
     /// <summary>
-    /// The entity that is the target of this transaction
+    /// The account that is the target of this transaction
     /// </summary>
-    public string AccountName;
+    public AccountData Account;
 
     /// <summary>
     /// The amount of currencies to withdraw from this account.
@@ -52,9 +52,9 @@ public sealed class EconomyTransactionMessage : BoundUserInterfaceMessage
     /// </summary>
     public EconomyTransaction Type;
 
-    public EconomyTransactionMessage(string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toTransact, EconomyTransaction type)
+    public EconomyTransactionMessage(AccountData account, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toTransact, EconomyTransaction type)
     {
-        AccountName = accountName;
+        Account = account;
         ToTransact = toTransact;
         Type = type;
     }
@@ -64,18 +64,18 @@ public sealed class EconomyTransactionMessage : BoundUserInterfaceMessage
 public sealed class EconomyAddLoanMessage : BoundUserInterfaceMessage
 {
     /// <summary>
-    /// The account that was the target of this transaction
+    /// The account that is the target of this transaction
     /// </summary>
-    public string AccountName;
+    public AccountData Account;
 
     /// <summary>
     /// The loan to add to this account
     /// </summary>
     public LoanData Loan;
 
-    public EconomyAddLoanMessage(LoanData loan, string accountName)
+    public EconomyAddLoanMessage(LoanData loan, AccountData account)
     {
-        AccountName = accountName;
+        Account = account;
         Loan = loan;
     }
 }
@@ -84,18 +84,18 @@ public sealed class EconomyAddLoanMessage : BoundUserInterfaceMessage
 public sealed class EconomyPayLoanMessage : BoundUserInterfaceMessage
 {
     /// <summary>
-    /// The entity that is the target of this transaction
+    /// The account that is the target of this transaction
     /// </summary>
-    public string AccountName;
+    public AccountData Account;
 
     /// <summary>
     /// The loan to pay from this account
     /// </summary>
     public LoanData Loan;
 
-    public EconomyPayLoanMessage(LoanData loan, string accountName)
+    public EconomyPayLoanMessage(LoanData loan, AccountData account)
     {
-        AccountName = accountName;
+        Account = account;
         Loan = loan;
     }
 }

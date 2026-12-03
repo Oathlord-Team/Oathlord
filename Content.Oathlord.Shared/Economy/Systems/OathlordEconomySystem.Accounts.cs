@@ -31,14 +31,14 @@ public sealed partial class OathlordEconomySystem
     /// Adds a specified amount of currency to an account
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The account to deposit to</param>
+    /// <param name="accountData">The account to deposit to</param>
     /// <param name="amount">The amount to adjust</param>
-    public void AddCurrencyToAccount(Entity<EconomyMapComponent?> ent, string accountName, int amount)
+    public void AddCurrencyToAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, int amount)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        if (GetAccount(ent, accountName) is not { } account)
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return;
 
         if (amount > GetTotalEconomyStored(ent))
@@ -51,43 +51,43 @@ public sealed partial class OathlordEconomySystem
     /// Withdraws a specified amount of currencies from an account.
     /// </summary>
     /// <param name="ent">The economy from</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The account</param>
     /// <param name="toGive">The amount of currencies to withdraw from the economy, to give to the player</param>
     /// <returns>If the withdrawing was successful</returns>
-    public bool WithdrawFromAccount(Entity<EconomyMapComponent?> ent, string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive) =>
-        WithdrawFromAccount(ent, accountName, toGive, null);
+    public bool WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive) =>
+        WithdrawFromAccount(ent, accountData, toGive, null);
 
     /// <summary>
     /// Withdraws a specified amount of currency to an account.
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The name of the account</param>
     /// <param name="amount">The amount to withdraw, make sure its positive as negative values or zero won't work</param>
-    public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, string accountName, int amount) =>
-        WithdrawFromAccount(ent, accountName, amount, null);
+    public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, int amount) =>
+        WithdrawFromAccount(ent, accountData, amount, null);
 
-    public bool WithdrawFromAccount(Entity<EconomyMapComponent?> ent, string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive, EntityUid? initiator)
+    public bool WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive, EntityUid? initiator)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return false;
 
-        if (GetAccount(ent, accountName) is not { } account)
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return false;
 
         var total= GetTotalFromCurrencies(account.Stored, toGive);
         if (total == 0)
             return false;
 
-        WithdrawFromAccount(ent, accountName, total, initiator);
+        WithdrawFromAccount(ent, accountData, total, initiator);
         return true;
     }
 
-    public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, string accountName, int amount, EntityUid? initiator)
+    public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, int amount, EntityUid? initiator)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp) || amount <= 0)
             return;
 
-        if (GetAccount(ent, accountName) is not { } account)
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return;
 
         var toModify = Math.Clamp(account.Stored - amount, 0, int.MaxValue);
@@ -96,35 +96,35 @@ public sealed partial class OathlordEconomySystem
         if (initiator is not { } initiatorEnt)
             return;
 
-        AddTransaction(ent, accountName, EconomyTransaction.Withdraw, amount, initiatorEnt);
+        AddTransaction(ent, accountData, EconomyTransaction.Withdraw, amount, initiatorEnt);
     }
 
     /// <summary>
     /// Deposits a specified amount of currencies to an account.
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The account</param>
     /// <param name="toDeposit">The amount of currencies to withdraw from the economy, to deposit to the account</param>
-    public void DepositToAccount(Entity<EconomyMapComponent?> ent, string accountName, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit) =>
-        DepositToAccount(ent, accountName, toDeposit, null);
+    public void DepositToAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit) =>
+        DepositToAccount(ent, accountData, toDeposit, null);
 
     /// <summary>
     /// Deposits a specified amount of currencies to an account.
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The account</param>
     /// <param name="toDeposit">The amount of currencies to withdraw from the economy, to deposit to the account</param>
     /// <param name="depositee">The entity that initiated this deposit (usually the operator of the bank machine)</param>
     public bool DepositToAccount(
         Entity<EconomyMapComponent?> ent,
-        string accountName,
+        AccountData accountData,
         Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit,
         EntityUid? depositee)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return false;
 
-        if (GetAccount(ent, accountName) is not { } account)
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return false;
 
         // Here, unlike withdrawing, we don't have to check for how much we have stored, since it doesn't matter (we're adding up)
@@ -142,7 +142,7 @@ public sealed partial class OathlordEconomySystem
         if (depositee is not { } depositeeEnt)
             return false;
 
-        AddTransaction(ent, accountName, EconomyTransaction.Deposit, total, depositeeEnt);
+        AddTransaction(ent, account, EconomyTransaction.Deposit, total, depositeeEnt);
         return true;
     }
 
@@ -166,13 +166,35 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Returns an account based on the name
     /// </summary>
+    public List<AccountData> GetAccounts(Entity<EconomyMapComponent?> ent, string accountName)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return new();
+
+        var accounts = new List<AccountData>();
+        foreach (var account in ent.Comp.ActiveAccounts)
+        {
+            if (account.Name == accountName)
+                accounts.Add(account);
+        }
+
+        return accounts;
+    }
+
+
+    /// <summary>
+    /// Returns an account based on the name
+    /// </summary>
     public AccountData? GetAccount(Entity<EconomyMapComponent?> ent, string accountName, string password)
     {
-        var account = GetAccount(ent, accountName);
-        if (account is not { } acc)
-            return null;
+        var accounts = GetAccounts(ent, accountName);
+        foreach (var acc in accounts)
+        {
+            if (acc.Password == password)
+                return acc; // return the first found account only
+        }
 
-        return acc.Password == password ? acc : null;
+        return null;
     }
 
     /// <summary>
@@ -295,12 +317,9 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Fetches all loans in a specified account
     /// </summary>
-    public IEnumerable<LoanData>? GetLoans(Entity<EconomyMapComponent?> ent, string accountName)
+    public IEnumerable<LoanData>? GetLoans(Entity<EconomyMapComponent?> ent, AccountData account)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
-            return null;
-
-        if (GetAccount(ent, accountName) is not { } account)
             return null;
 
         return account.Loans;
@@ -310,14 +329,14 @@ public sealed partial class OathlordEconomySystem
     /// Validates and adds a loan to an account
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The account</param>
     /// <param name="loan">The loan to add to the account</param>
-    public void AddLoan(Entity<EconomyMapComponent?> ent, string accountName, LoanData loan)
+    public void AddLoan(Entity<EconomyMapComponent?> ent, AccountData accountData, LoanData loan)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        if (GetAccount(ent, accountName) is not { } account)
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return;
 
         if (loan.Paid || loan.Amount <= 0 || loan.DueTime <= TimeSpan.Zero)
@@ -326,7 +345,7 @@ public sealed partial class OathlordEconomySystem
         AddAccountLoan(ent, account, loan);
 
         // Now we own the loan's amount to our account
-        AddCurrencyToAccount(ent, accountName, loan.Amount);
+        AddCurrencyToAccount(ent, accountData, loan.Amount);
     }
 
     /// <summary>
@@ -334,15 +353,15 @@ public sealed partial class OathlordEconomySystem
     /// It uses the economy's current interest rate to calculate the final price
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The account</param>
     /// <param name="loan">The loan to pay from the entity's account</param>
     /// <returns>True if the loan was paid, false otherwise</returns>
-    public bool TryPayLoan(Entity<EconomyMapComponent?> ent, string accountName, LoanData loan)
+    public bool TryPayLoan(Entity<EconomyMapComponent?> ent, AccountData accountData, LoanData loan)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return false;
 
-        if (GetAccount(ent, accountName) is not { } account)
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return false;
 
         if (loan.Paid || loan.Amount <= 0)
@@ -351,7 +370,7 @@ public sealed partial class OathlordEconomySystem
         if (!ModifyAccountLoan(ent, account, loan, out var toPay))
             return false;
 
-        WithdrawFromAccount(ent, accountName, toPay);
+        WithdrawFromAccount(ent, accountData, toPay);
         return true;
     }
 
@@ -363,16 +382,13 @@ public sealed partial class OathlordEconomySystem
     /// Adds a transaction to this account's transaction history
     /// </summary>
     /// <param name="ent">The economy</param>
-    /// <param name="accountName">The name of the account</param>
+    /// <param name="accountData">The account</param>
     /// <param name="type">The type of transaction</param>
     /// <param name="amount">The amount that played in this transaction</param>
     /// <param name="initiator">The initiator of this transaction</param>
-    public void AddTransaction(Entity<EconomyMapComponent?> ent, string accountName, EconomyTransaction type, int amount, EntityUid initiator)
+    public void AddTransaction(Entity<EconomyMapComponent?> ent, AccountData accountData, EconomyTransaction type, int amount, EntityUid initiator)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
-            return;
-
-        if (GetAccount(ent, accountName) is not { } account)
             return;
 
         var data = new TransactionData
@@ -381,7 +397,7 @@ public sealed partial class OathlordEconomySystem
             Initiator = Identity.Name(initiator, EntityManager),
             Type =  type
         };
-        AddAccountTransaction(ent, account, data);
+        AddAccountTransaction(ent, accountData, data);
     }
 
     #endregion

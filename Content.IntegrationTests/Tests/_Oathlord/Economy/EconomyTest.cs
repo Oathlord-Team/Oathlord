@@ -59,20 +59,20 @@ public sealed class EconomyTest : GameTest
             Assert.That(dummy.Equals(acc), Is.False);
 
             // Test depositing on an account
-            _economy.AddCurrencyToAccount(econMap.AsNullable(), acc.Name, 10);
+            _economy.AddCurrencyToAccount(econMap.AsNullable(), acc, 10);
 
             var currency = _economy.GetAccount(econMap.AsNullable(), AccountName);
             Assert.That(currency?.Stored, Is.EqualTo(10));
 
             // Test withdrawing on an account
-            _economy.WithdrawFromAccount(econMap.AsNullable(), acc.Name, 2);
+            _economy.WithdrawFromAccount(econMap.AsNullable(), acc, 2);
 
             var withdrawn = _economy.GetAccount(econMap.AsNullable(), AccountName);
             Assert.That(withdrawn?.Stored, Is.EqualTo(8));
 
             // Try deposit more than economy total stored
             var total = _economy.GetTotalEconomyStored(econMap.AsNullable()) + 1;
-            _economy.AddCurrencyToAccount(econMap.AsNullable(), acc.Name, total);
+            _economy.AddCurrencyToAccount(econMap.AsNullable(), acc, total);
 
             var totalAcc = _economy.GetAccount(econMap.AsNullable(), AccountName);
             Assert.That(totalAcc?.Stored, Is.EqualTo(8)); // should stay the same

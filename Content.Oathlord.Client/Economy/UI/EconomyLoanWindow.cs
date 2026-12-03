@@ -19,7 +19,7 @@ public sealed partial class EconomyLoanWindow : FancyWindow
 {
     private OathlordEconomySystem _economy;
 
-    private string? _accountName;
+    private AccountData? _account;
 
     private EconomyGrantLoanWindow? _grantLoanWindow;
 
@@ -31,7 +31,7 @@ public sealed partial class EconomyLoanWindow : FancyWindow
     public EconomyLoanWindow(
         OathlordEconomySystem econ,
         Entity<EconomyMapComponent> economy,
-        string? account)
+        AccountData? account)
     {
         RobustXamlLoader.Load(this);
         _economy = econ;
@@ -40,10 +40,10 @@ public sealed partial class EconomyLoanWindow : FancyWindow
         if (account is not { } econAccount)
             return;
 
-        _accountName = econAccount;
+        _account = econAccount;
         AddLoanButton.OnPressed += AddLoanButtonOnOnPressed;
 
-        Populate();
+        Populate(_account);
     }
 
     private void AddLoanButtonOnOnPressed(BaseButton.ButtonEventArgs obj)
@@ -64,14 +64,15 @@ public sealed partial class EconomyLoanWindow : FancyWindow
         _grantLoanWindow?.Close();
     }
 
-    public void Populate()
+    public void Populate(AccountData? accountData)
     {
         Loans.Children.Clear();
 
-        if (_accountName is not { } accountName)
+        _account = accountData;
+        if (_account is not { } account)
             return;
 
-        var loans = _economy.GetLoans(_economyMap.AsNullable(), accountName);
+        var loans = _economy.GetLoans(_economyMap.AsNullable(), account);
         if (loans is not { } loanIterator || !loans.Any())
             return;
 

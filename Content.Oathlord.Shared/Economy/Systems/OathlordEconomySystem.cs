@@ -107,8 +107,8 @@ public sealed partial class OathlordEconomySystem : EntitySystem
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        if (GetAccount(ent, account.Name) != null)
-            return; // don't add duplicate accounts...
+        if (GetAccount(ent, account.Name, account.Password) != null)
+            return; // don't add accounts with same password...
 
         ent.Comp.ActiveAccounts.Add(account);
         DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
@@ -122,7 +122,7 @@ public sealed partial class OathlordEconomySystem : EntitySystem
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        if (GetAccount(ent, account.Name) is not { } acc)
+        if (GetAccount(ent, account.Name, account.Password) is not { } acc)
             return;
 
         ent.Comp.ActiveAccounts.Remove(acc);
