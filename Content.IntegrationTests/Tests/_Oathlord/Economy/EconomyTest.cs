@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Oathlord.Shared.Economy;
 using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Prototypes;
 using Content.Oathlord.Shared.Economy.Systems;
@@ -13,6 +14,8 @@ namespace Content.IntegrationTests.Tests._Oathlord.Economy;
 public sealed class EconomyTest : GameTest
 {
     [SidedDependency(Side.Server)] private OathlordEconomySystem _economy = default!;
+
+    private const string AccountName = "dummy";
 
     /// <summary>
     /// The starting currencies of the economy we're gonna test against.
@@ -33,17 +36,17 @@ public sealed class EconomyTest : GameTest
 
         var uid = EntityUid.Invalid;
         var mapUid = map.MapUid;
-        Entity<EconomyAccountComponent> accEnt = default!;
+        AccountData acc = default!;
         Entity<EconomyMapComponent> econMap = default!;
 
         await Server.WaitPost(() =>
         {
             var econMapComp = SEntMan.EnsureComponent<EconomyMapComponent>(mapUid);
             uid = SEntMan.SpawnAtPosition(null, map.GridCoords);
-            var accComp = SEntMan.EnsureComponent<EconomyAccountComponent>(uid);
-
             econMap = (mapUid, econMapComp);
-            accEnt = (uid, accComp);
+
+            acc = _economy.CreateAccount(econMap.AsNullable(), AccountName, 0);
+            _economy.AddAccountToEconomy(econMap.AsNullable(), acc);
 
             _economy.SetStoredCurrencies(econMap.AsNullable(), StartingEconomy);
         });
@@ -51,18 +54,28 @@ public sealed class EconomyTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
+            //  Test that a second account with same name has different password
+            var dummy = _economy.CreateAccount(econMap.AsNullable(), AccountName, 0);
+            Assert.That(dummy.Equals(acc), Is.False);
+
             // Test depositing on an account
-            _economy.AddCurrencyToAccount(accEnt.AsNullable(), 10, map.MapUid);
-            Assert.That(accEnt.Comp.Stored, Is.EqualTo(10));
+            _economy.AddCurrencyToAccount(econMap.AsNullable(), acc, 10);
+
+            var currency = _economy.GetAccount(econMap.AsNullable(), AccountName);
+            Assert.That(currency?.Stored, Is.EqualTo(10));
 
             // Test withdrawing on an account
-            _economy.WithdrawFromAccount(accEnt.AsNullable(), 2);
-            Assert.That(accEnt.Comp.Stored, Is.EqualTo(8));
+            _economy.WithdrawFromAccount(econMap.AsNullable(), acc, 2);
+
+            var withdrawn = _economy.GetAccount(econMap.AsNullable(), AccountName);
+            Assert.That(withdrawn?.Stored, Is.EqualTo(8));
 
             // Try deposit more than economy total stored
-            var total = _economy.GetTotalEconomyStored(econMap.AsNullable());
-            _economy.AddCurrencyToAccount(accEnt.AsNullable(), total);
-            Assert.That(accEnt.Comp.Stored, Is.EqualTo(8)); // should stay the same
+            var total = _economy.GetTotalEconomyStored(econMap.AsNullable()) + 1;
+            _economy.AddCurrencyToAccount(econMap.AsNullable(), acc, total);
+
+            var totalAcc = _economy.GetAccount(econMap.AsNullable(), AccountName);
+            Assert.That(totalAcc?.Stored, Is.EqualTo(8)); // should stay the same
 
             // Try to withdraw more than we have stored
             var previousStored = _economy.GetTotalEconomyStored(econMap.AsNullable());

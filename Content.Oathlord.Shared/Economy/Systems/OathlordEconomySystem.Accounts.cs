@@ -8,7 +8,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Oathlord.Shared.Economy.Systems;
 
 /// <summary>
-/// Public API for anything related to entities with <see cref="EconomyAccountComponent"/>
+/// Public API for anything related to economy accounts.
 ///
 /// Accounts are part of the economy and rely on the bank for money.
 ///
@@ -25,122 +25,106 @@ namespace Content.Oathlord.Shared.Economy.Systems;
 /// </summary>
 public sealed partial class OathlordEconomySystem
 {
-    /*
-        P.S. I am not sure if accounts should be components tied to entities, but too lazy to refactor it now
-    */
-
-    [SubscribeLocalEvent]
-    private void OnMapInit(Entity<EconomyAccountComponent> ent, ref MapInitEvent args)
-    {
-        AddAccountToEconomy(ent.Owner);
-    }
-
-    [SubscribeLocalEvent]
-    private void OnShutdown(Entity<EconomyAccountComponent> ent, ref ComponentShutdown args)
-    {
-        RemoveAccountFromEconomy(ent.Owner);
-    }
-
     #region Public API
 
     /// <summary>
     /// Adds a specified amount of currency to an account
     /// </summary>
-    /// <param name="ent">The account to deposit to</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The account to deposit to</param>
     /// <param name="amount">The amount to adjust</param>
-    public void AddCurrencyToAccount(Entity<EconomyAccountComponent?> ent, int amount)
+    public void AddCurrencyToAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, int amount)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp) || amount <= 0)
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        if (GetCurrentEconomy(ent.Owner) is not { } economy || amount > GetTotalEconomyStored(economy.AsNullable()))
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return;
 
-        ent.Comp.Stored += amount;
-        DirtyField(ent, nameof(EconomyAccountComponent.Stored));
-    }
-
-    /// <summary>
-    /// Adds a specified amount of currency to an account, with the economy specified
-    /// </summary>
-    public void AddCurrencyToAccount(Entity<EconomyAccountComponent?> ent, int amount, EntityUid economy)
-    {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp) || amount <= 0)
+        if (amount > GetTotalEconomyStored(ent))
             return;
 
-        if (amount > GetTotalEconomyStored(economy))
-            return;
-
-        ent.Comp.Stored += amount;
-        DirtyField(ent, nameof(EconomyAccountComponent.Stored));
+        ModifyAccount(ent, account, amount);
     }
 
     /// <summary>
     /// Withdraws a specified amount of currencies from an account.
     /// </summary>
-    /// <param name="ent">The account to withdraw from</param>
+    /// <param name="ent">The economy from</param>
+    /// <param name="accountData">The account</param>
     /// <param name="toGive">The amount of currencies to withdraw from the economy, to give to the player</param>
     /// <returns>If the withdrawing was successful</returns>
-    public bool WithdrawFromAccount(Entity<EconomyAccountComponent?> ent, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive) =>
-        WithdrawFromAccount(ent, toGive, null);
+    public bool WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive) =>
+        WithdrawFromAccount(ent, accountData, toGive, null);
 
     /// <summary>
     /// Withdraws a specified amount of currency to an account.
     /// </summary>
-    /// <param name="ent">The account to withdraw from</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The name of the account</param>
     /// <param name="amount">The amount to withdraw, make sure its positive as negative values or zero won't work</param>
-    public void WithdrawFromAccount(Entity<EconomyAccountComponent?> ent, int amount) =>
-        WithdrawFromAccount(ent, amount, null);
+    public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, int amount) =>
+        WithdrawFromAccount(ent, accountData, amount, null);
 
-    /// <inheritdoc cref="WithdrawFromAccount(Entity{EconomyAccountComponent?}, Dictionary{ProtoId{EconomyCurrencyPrototype}, int})"/>
-    public bool WithdrawFromAccount(Entity<EconomyAccountComponent?> ent, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive, EntityUid? initiator)
+    public bool WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toGive, EntityUid? initiator)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp))
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return false;
 
-        var total= GetTotalFromCurrencies(ent.Comp.Stored, toGive);
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
+            return false;
+
+        var total= GetTotalFromCurrencies(account.Stored, toGive);
         if (total == 0)
             return false;
 
-        WithdrawFromAccount(ent, total, initiator);
+        WithdrawFromAccount(ent, accountData, total, initiator);
         return true;
     }
 
-    /// <inheritdoc cref="WithdrawFromAccount(Entity{EconomyAccountComponent?}, int)"/>
-    public void WithdrawFromAccount(Entity<EconomyAccountComponent?> ent, int amount, EntityUid? initiator)
+    public void WithdrawFromAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, int amount, EntityUid? initiator)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp) || amount <= 0)
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp) || amount <= 0)
             return;
 
-        ent.Comp.Stored = Math.Clamp(ent.Comp.Stored - amount, 0, int.MaxValue); // TODO: There should be a cap instead of int.MaxValue
-        DirtyField(ent, nameof(EconomyAccountComponent.Stored));
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
+            return;
+
+        var toModify = Math.Clamp(account.Stored - amount, 0, int.MaxValue);
+        ModifySetAccount(ent, account, toModify);
 
         if (initiator is not { } initiatorEnt)
             return;
 
-        AddTransaction(ent, EconomyTransaction.Withdraw, amount, initiatorEnt);
+        AddTransaction(ent, accountData, EconomyTransaction.Withdraw, amount, initiatorEnt);
     }
 
     /// <summary>
     /// Deposits a specified amount of currencies to an account.
     /// </summary>
-    /// <param name="ent">The account to deposit to</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The account</param>
     /// <param name="toDeposit">The amount of currencies to withdraw from the economy, to deposit to the account</param>
-    public void DepositToAccount(Entity<EconomyAccountComponent?> ent, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit) =>
-        DepositToAccount(ent, toDeposit, null);
+    public void DepositToAccount(Entity<EconomyMapComponent?> ent, AccountData accountData, Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit) =>
+        DepositToAccount(ent, accountData, toDeposit, null);
 
     /// <summary>
     /// Deposits a specified amount of currencies to an account.
     /// </summary>
-    /// <param name="ent">The account to deposit to</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The account</param>
     /// <param name="toDeposit">The amount of currencies to withdraw from the economy, to deposit to the account</param>
     /// <param name="depositee">The entity that initiated this deposit (usually the operator of the bank machine)</param>
     public bool DepositToAccount(
-        Entity<EconomyAccountComponent?> ent,
+        Entity<EconomyMapComponent?> ent,
+        AccountData accountData,
         Dictionary<ProtoId<EconomyCurrencyPrototype>, int> toDeposit,
         EntityUid? depositee)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp))
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return false;
+
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return false;
 
         // Here, unlike withdrawing, we don't have to check for how much we have stored, since it doesn't matter (we're adding up)
@@ -149,16 +133,180 @@ public sealed partial class OathlordEconomySystem
             return false;
 
         // Prevents depositing insanely large amounts of coins. We just make the cap be the economy's total stored...
-        if (GetCurrentEconomy(ent.Owner) is not { } economy || total > GetTotalEconomyStored(economy.AsNullable()))
+        if (total > GetTotalEconomyStored(ent))
             return false;
 
-        ent.Comp.Stored = Math.Clamp(ent.Comp.Stored + total, 0, int.MaxValue);
-        DirtyField(ent, nameof(EconomyAccountComponent.Stored));
+        var toModify = Math.Clamp(account.Stored + total, 0, int.MaxValue);
+        ModifySetAccount(ent, account, toModify);
 
         if (depositee is not { } depositeeEnt)
             return false;
 
-        AddTransaction(ent, EconomyTransaction.Deposit, total, depositeeEnt);
+        AddTransaction(ent, account, EconomyTransaction.Deposit, total, depositeeEnt);
+        return true;
+    }
+
+    /// <summary>
+    /// Returns an account based on the name
+    /// </summary>
+    public AccountData? GetAccount(Entity<EconomyMapComponent?> ent, string accountName)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return null;
+
+        foreach (var account in ent.Comp.ActiveAccounts)
+        {
+            if (account.Name == accountName)
+                return account;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Returns all accounts, based on a name.
+    /// </summary>
+    public List<AccountData> GetAccounts(Entity<EconomyMapComponent?> ent, string accountName)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return new();
+
+        var accounts = new List<AccountData>();
+        foreach (var account in ent.Comp.ActiveAccounts)
+        {
+            if (account.Name == accountName)
+                accounts.Add(account);
+        }
+
+        return accounts;
+    }
+
+
+    /// <summary>
+    /// Returns an account based on the name and password.
+    /// </summary>
+    public AccountData? GetAccount(Entity<EconomyMapComponent?> ent, string accountName, string password)
+    {
+        var accounts = GetAccounts(ent, accountName);
+        foreach (var acc in accounts)
+        {
+            if (acc.Password == password)
+                return acc; // return the first found account only
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Adjusts the value of the account by a certain amount
+    /// </summary>
+    public void ModifyAccount(Entity<EconomyMapComponent?> ent, AccountData account, int amount)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        var accountIdx = ent.Comp.ActiveAccounts.IndexOf(account);
+        if (accountIdx == -1)
+            return;
+
+        var accountToChange = ent.Comp.ActiveAccounts[accountIdx];
+        accountToChange.Stored += amount;
+        ent.Comp.ActiveAccounts[accountIdx] = accountToChange;
+
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
+    }
+
+    /// <summary>
+    /// Sets the value of the account by a certain amount
+    /// </summary>
+    public void ModifySetAccount(Entity<EconomyMapComponent?> ent, AccountData account, int amount)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        var accountIdx = ent.Comp.ActiveAccounts.IndexOf(account);
+        if (accountIdx == -1)
+            return;
+
+        var accountToChange = ent.Comp.ActiveAccounts[accountIdx];
+        accountToChange.Stored = amount;
+        ent.Comp.ActiveAccounts[accountIdx] = accountToChange;
+
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
+    }
+
+    /// <summary>
+    /// Adds a loan to an account
+    /// </summary>
+    public void AddAccountLoan(Entity<EconomyMapComponent?> ent, AccountData account, LoanData loan)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        var accountIdx = ent.Comp.ActiveAccounts.IndexOf(account);
+        if (accountIdx == -1)
+            return;
+
+        var accountToChange = ent.Comp.ActiveAccounts[accountIdx];
+        accountToChange.Loans.Add(loan);
+        ent.Comp.ActiveAccounts[accountIdx] = accountToChange;
+
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
+    }
+
+    /// <summary>
+    /// Adds a transaction to an account
+    /// </summary>
+    public void AddAccountTransaction(Entity<EconomyMapComponent?> ent, AccountData account, TransactionData transaction)
+    {
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        var accountIdx = ent.Comp.ActiveAccounts.IndexOf(account);
+        if (accountIdx == -1)
+            return;
+
+        var accountToChange = ent.Comp.ActiveAccounts[accountIdx];
+        accountToChange.Transactions.Add(transaction);
+        ent.Comp.ActiveAccounts[accountIdx] = accountToChange;
+
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
+    }
+
+    /// <summary>
+    /// Pays a loan on the account.
+    /// Outputs the amount we need to pay as <see cref="toPay"/>.
+    /// </summary>
+    /// <returns>True if we were able to pay it, false if not</returns>
+    public bool ModifyAccountLoan(Entity<EconomyMapComponent?> ent, AccountData account, LoanData loan, out int toPay)
+    {
+        toPay = 0;
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return false;
+
+        var accountIdx = ent.Comp.ActiveAccounts.IndexOf(account);
+        if (accountIdx == -1)
+            return false;
+
+        var accountToChange = ent.Comp.ActiveAccounts[accountIdx];
+        var loanIndex = accountToChange.Loans.IndexOf(loan);
+        if (loanIndex == -1)
+            return false;
+
+        var storedLoan = accountToChange.Loans[loanIndex];
+        var interest = GetLoanInterest(ent);
+
+        toPay = storedLoan.Amount + (int)(interest * storedLoan.Amount);
+        if (toPay > accountToChange.Stored || storedLoan.Paid)
+            return false;
+
+        storedLoan.Paid = true;
+
+        accountToChange.Loans[loanIndex] = storedLoan;
+        ent.Comp.ActiveAccounts[accountIdx] = accountToChange;
+
+        DirtyField(ent, nameof(EconomyMapComponent.ActiveAccounts));
+
         return true;
     }
 
@@ -169,66 +317,60 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Fetches all loans in a specified account
     /// </summary>
-    public IEnumerable<LoanData>? GetLoans(Entity<EconomyAccountComponent?> ent)
+    public IEnumerable<LoanData>? GetLoans(Entity<EconomyMapComponent?> ent, AccountData account)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp))
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return null;
 
-        return ent.Comp.Loans;
+        return account.Loans;
     }
 
     /// <summary>
     /// Validates and adds a loan to an account
     /// </summary>
-    /// <param name="ent">The account</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The account</param>
     /// <param name="loan">The loan to add to the account</param>
-    public void AddLoan(Entity<EconomyAccountComponent?> ent, LoanData loan)
+    public void AddLoan(Entity<EconomyMapComponent?> ent, AccountData accountData, LoanData loan)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp))
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return;
 
         if (loan.Paid || loan.Amount <= 0 || loan.DueTime <= TimeSpan.Zero)
             return;
 
-        ent.Comp.Loans.Add(loan);
-        DirtyField(ent, nameof(EconomyAccountComponent.Loans));
+        AddAccountLoan(ent, account, loan);
 
         // Now we own the loan's amount to our account
-        AddCurrencyToAccount(ent, loan.Amount);
+        AddCurrencyToAccount(ent, accountData, loan.Amount);
     }
 
     /// <summary>
     /// Attempts to pay a loan with the account's stored amount.
     /// It uses the economy's current interest rate to calculate the final price
     /// </summary>
-    /// <param name="ent">The account</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The account</param>
     /// <param name="loan">The loan to pay from the entity's account</param>
     /// <returns>True if the loan was paid, false otherwise</returns>
-    public bool TryPayLoan(Entity<EconomyAccountComponent?> ent, LoanData loan)
+    public bool TryPayLoan(Entity<EconomyMapComponent?> ent, AccountData accountData, LoanData loan)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp) || GetCurrentEconomy(ent.Owner) is not { } economy)
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return false;
+
+        if (GetAccount(ent, accountData.Name, accountData.Password) is not { } account)
             return false;
 
         if (loan.Paid || loan.Amount <= 0)
             return false;
 
-        var loanIndex = ent.Comp.Loans.IndexOf(loan);
-        if (loanIndex == -1)
+        if (!ModifyAccountLoan(ent, account, loan, out var toPay))
             return false;
 
-        var storedLoan = ent.Comp.Loans[loanIndex];
-        var interest = GetLoanInterest(economy.AsNullable());
-
-        var toPay = storedLoan.Amount + (int)(interest * storedLoan.Amount);
-
-        if (toPay > ent.Comp.Stored || storedLoan.Paid)
-            return false;
-
-        storedLoan.Paid = true;
-        ent.Comp.Loans[loanIndex] = storedLoan;
-        DirtyField(ent, nameof(EconomyAccountComponent.Loans));
-
-        WithdrawFromAccount(ent, toPay);
+        WithdrawFromAccount(ent, accountData, toPay);
         return true;
     }
 
@@ -239,19 +381,25 @@ public sealed partial class OathlordEconomySystem
     /// <summary>
     /// Adds a transaction to this account's transaction history
     /// </summary>
-    /// <param name="ent">The account</param>
+    /// <param name="ent">The economy</param>
+    /// <param name="accountData">The account</param>
     /// <param name="type">The type of transaction</param>
     /// <param name="amount">The amount that played in this transaction</param>
     /// <param name="initiator">The initiator of this transaction</param>
-    public void AddTransaction(Entity<EconomyAccountComponent?> ent, EconomyTransaction type, int amount, EntityUid initiator)
+    public void AddTransaction(Entity<EconomyMapComponent?> ent, AccountData accountData, EconomyTransaction type, int amount, EntityUid initiator)
     {
-        if (!_econAccountQuery.Resolve(ent.Owner, ref ent.Comp))
+        if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
-        var data = new TransactionData { Amount = amount, Initiator = Identity.Name(initiator, EntityManager), Type =  type };
-        ent.Comp.Transactions.Add(data);
-        DirtyField(ent, nameof(EconomyAccountComponent.Transactions));
+        var data = new TransactionData
+        {
+            Amount = amount,
+            Initiator = Identity.Name(initiator, EntityManager),
+            Type =  type
+        };
+        AddAccountTransaction(ent, accountData, data);
     }
 
     #endregion
+
 }

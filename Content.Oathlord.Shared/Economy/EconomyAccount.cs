@@ -1,19 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Oathlord.Shared.Economy.Components;
 using Content.Oathlord.Shared.Economy.Systems;
-using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
 
-namespace Content.Oathlord.Shared.Economy.Components;
+namespace Content.Oathlord.Shared.Economy;
 
 /// <summary>
-/// Component that is applied to the player once they spawn as a job.
-/// Allows them to be part of the economy, by initializing a new bank account in all maps with <see cref="EconomyMapComponent"/>.
+/// A record that represents an account in the economy.
 /// </summary>
-[RegisterComponent, NetworkedComponent]
-[AutoGenerateComponentState(fieldDeltas: true)]
-public sealed partial class EconomyAccountComponent : Component
+[Serializable, NetSerializable, DataRecord]
+public partial record struct AccountData
 {
+    /// <summary>
+    /// The name of this account.
+    /// For players, it automatically gets assigned to their name once the round starts.
+    /// </summary>
+    public string Name = string.Empty;
+
+    /// <summary>
+    /// THe password of this account.
+    /// This is required to do operations on it.
+    /// </summary>
+    public string Password = string.Empty;
+
     /// <summary>
     /// The current amount of currency this entity has stored in the bank.
     /// For our purposes, this variable is considered the lowest tier currency (which is copper aka Na).
@@ -22,21 +32,38 @@ public sealed partial class EconomyAccountComponent : Component
     ///
     /// This is a <see cref="int"/> because float values generally add an extra layer of complexity we don't need.
     /// </summary>
-    [DataField, AutoNetworkedField]
     public int Stored;
 
     /// <summary>
     /// A list of loans this account owns.
     /// Check <see cref="LoanData"/> for more information about what is considered a loan in the economy.
     /// </summary>
-    [DataField, AutoNetworkedField]
     public List<LoanData> Loans = new();
 
     /// <summary>
     /// A list of transactions this entity has done. Used as a way to track their transaction history.
     /// </summary>
-    [DataField, AutoNetworkedField]
     public List<TransactionData> Transactions = new();
+
+    public AccountData(string name, string password, int stored = 0)
+    {
+        Name = name;
+        Password = password;
+        Stored = stored;
+    }
+
+    public bool Equals(AccountData? other)
+    {
+        if (other is not { } accountData)
+            return false;
+
+        return accountData.Name == Name && accountData.Password == Password;
+    }
+
+    public override int GetHashCode()
+    {
+        return Name?.GetHashCode() ?? 0;
+    }
 }
 
 /// <summary>

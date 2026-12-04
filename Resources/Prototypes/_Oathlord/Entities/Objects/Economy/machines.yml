@@ -4,7 +4,6 @@
   parent: BaseStructure
   id: EconomyMachine
   name: Transaction Machine
-  suffix: Prototype
   description: This machine is used for doing transaction operations on individual accounts.
   categories: [ ForkFiltered ]
   components:
@@ -20,3 +19,22 @@
         type: EconomyMachineBoundInterface
   - type: ActivatableUI
     key: enum.EconomyMachineUiKey.Key
+
+- type: entity
+  parent: BaseStructure
+  id: Ledger
+  name: Ledger
+  description: This book is used to find information about accounts.
+  categories: [ ForkFiltered ]
+  components:
+  - type: Sprite
+    sprite: _Oathlord/Machines/ledger.rsi
+    state: ledger
+    noRot: true
+  - type: InteractionOutline
+  - type: UserInterface
+    interfaces:
+      enum.LedgerUiKey.Key:
+        type: LedgerBoundInterface
+  - type: ActivatableUI
+    key: enum.LedgerUiKey.Key
