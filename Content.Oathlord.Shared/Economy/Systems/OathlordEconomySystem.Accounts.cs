@@ -164,7 +164,7 @@ public sealed partial class OathlordEconomySystem
     }
 
     /// <summary>
-    /// Returns an account based on the name
+    /// Returns all accounts, based on a name.
     /// </summary>
     public List<AccountData> GetAccounts(Entity<EconomyMapComponent?> ent, string accountName)
     {
@@ -183,7 +183,7 @@ public sealed partial class OathlordEconomySystem
 
 
     /// <summary>
-    /// Returns an account based on the name
+    /// Returns an account based on the name and password.
     /// </summary>
     public AccountData? GetAccount(Entity<EconomyMapComponent?> ent, string accountName, string password)
     {

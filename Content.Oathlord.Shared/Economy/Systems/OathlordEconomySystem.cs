@@ -136,7 +136,7 @@ public sealed partial class OathlordEconomySystem : EntitySystem
     /// <param name="ent">The economy</param>
     /// <param name="name">The name of account</param>
     /// <param name="stored">How much money do we have on the account</param>
-    /// <returns></returns>
+    /// <returns>The account that was created</returns>
     public AccountData CreateAccount(Entity<EconomyMapComponent?> ent, string name, int stored)
     {
         if (!_econMapQuery.Resolve(ent.Owner, ref ent.Comp))

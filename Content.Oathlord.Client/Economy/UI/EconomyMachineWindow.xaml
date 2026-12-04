@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <RichTextLabel Text="Enter details" HorizontalAlignment="Center"/>
             <controls:Separator HorizontalExpand="True"></controls:Separator>
             <LineEdit Name="AccountNameLineEdit" PlaceHolder="Name..."/>
-            <LineEdit Name="AccountPasswordLineEdit" PlaceHolder="Password.."/>
+            <LineEdit Name="AccountPasswordLineEdit" PlaceHolder="Password..."/>
             <Button Name="ConfirmAccountButton" Text="Confirm" MinHeight="16" VerticalExpand="True"/>
         </VBox>
     </ScrollContainer>

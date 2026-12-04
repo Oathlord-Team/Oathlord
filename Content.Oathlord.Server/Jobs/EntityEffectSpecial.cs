@@ -6,9 +6,15 @@ using JetBrains.Annotations;
 
 namespace Content.Oathlord.Server.Jobs;
 
+/// <summary>
+/// Job Special that runs entity effects on the mob
+/// </summary>
 [UsedImplicitly]
 public sealed partial class EntityEffectSpecial : JobSpecial
 {
+    /// <summary>
+    /// The effects to run
+    /// </summary>
     [DataField(required: true)]
     public EntityEffect[] Effects = default!;
 

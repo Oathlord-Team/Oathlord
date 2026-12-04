@@ -28,10 +28,9 @@
   categories: [ ForkFiltered ]
   components:
   - type: Sprite
-    sprite: _Oathlord/Machines/transaction_machine.rsi
-    state: transaction_machine # todo: change
+    sprite: _Oathlord/Machines/ledger.rsi
+    state: ledger
     noRot: true
-  - type: EconomyMachine
   - type: InteractionOutline
   - type: UserInterface
     interfaces:
