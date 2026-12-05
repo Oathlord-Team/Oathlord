@@ -78,6 +78,7 @@ public partial class MenuButton : ContainerButton // Oathlord - not sealed anymo
 
     protected override void EnteredTree()
     {
+        base.EnteredTree();
         _inputManager.OnKeyBindingAdded += OnKeyBindingChanged;
         _inputManager.OnKeyBindingRemoved += OnKeyBindingChanged;
         _inputManager.OnInputModeChanged += OnKeyBindingChanged;
@@ -85,6 +86,7 @@ public partial class MenuButton : ContainerButton // Oathlord - not sealed anymo
 
     protected override void ExitedTree()
     {
+        base.ExitedTree();
         _inputManager.OnKeyBindingAdded -= OnKeyBindingChanged;
         _inputManager.OnKeyBindingRemoved -= OnKeyBindingChanged;
         _inputManager.OnInputModeChanged -= OnKeyBindingChanged;
