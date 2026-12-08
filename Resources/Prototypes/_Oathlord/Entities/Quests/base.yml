@@ -1,0 +1,14 @@
+- type: entity
+  abstract: true
+  id: BaseQuest
+  components:
+  - type: QuestMetadata
+  - type: Quest
+  - type: Transform
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: BaseQuest
+  id: DummyQuest
