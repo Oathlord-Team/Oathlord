@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 using Content.Oathlord.Shared.Quest.Systems;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
@@ -31,4 +33,3 @@ public sealed partial class QuestariumBoundInterface(EntityUid owner, Enum uiKey
         _window.Open();
     }
 }
-
