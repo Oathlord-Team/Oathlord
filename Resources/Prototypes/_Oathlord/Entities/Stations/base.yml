@@ -10,6 +10,7 @@
   - BaseStationAlertLevels
   - BaseStationRecords
   - BaseEconomy
+  - BaseQuesting
 
 # Sets up a basic economy
 - type: entity
@@ -21,3 +22,9 @@
       Na: 0
       Nar: 0
       Nara: 0
+
+- type: entity
+  abstract: true
+  id: BaseQuesting
+  components:
+  - type: QuestMap

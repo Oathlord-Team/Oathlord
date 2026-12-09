@@ -1,0 +1,9 @@
+<controls:QuestariumWindow
+    xmlns="https://spacestation14.io"
+    xmlns:controls="using:Content.Oathlord.Client.Quest.Questarium"
+    Title="Questarium"
+    MinSize="600 600">
+    <ScrollContainer HScrollEnabled="False">
+        <VBox Margin="12" Name="QuestContainer" SeparationOverride="8"/>
+    </ScrollContainer>
+</controls:QuestariumWindow>

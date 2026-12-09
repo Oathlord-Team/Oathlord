@@ -15,5 +15,5 @@ public sealed partial class QuestMetadataComponent : Component
     /// The people, or person, who made this quest.
     /// </summary>
     [DataField, AutoNetworkedField]
-    public string Authors;
+    public string Authors = string.Empty;
 }

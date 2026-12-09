@@ -1,0 +1,19 @@
+- type: entity
+  parent: BaseStructure
+  id: QuestMachine
+  name: Questarium
+  description: A machine that displays all available quests.
+  categories: [ ForkFiltered ]
+  components:
+  - type: Sprite
+    sprite: _Oathlord/Machines/ledger.rsi # todo change
+    state: ledger
+    noRot: true
+  - type: InteractionOutline
+  - type: QuestMachine
+  - type: UserInterface
+    interfaces:
+      enum.QuestMachineUiKey.Key:
+        type: QuestariumBoundInterface
+  - type: ActivatableUI
+    key: enum.QuestMachineUiKey.Key

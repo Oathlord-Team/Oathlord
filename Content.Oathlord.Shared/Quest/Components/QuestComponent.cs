@@ -21,5 +21,5 @@ public sealed partial class QuestComponent : Component
     /// A hashset of registered users for this quest.
     /// </summary>
     [ViewVariables, AutoNetworkedField]
-    public HashSet<EntityUid> Registered;
+    public HashSet<EntityUid> Registered = new();
 }
