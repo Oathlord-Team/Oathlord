@@ -7,6 +7,9 @@ using Robust.Client.UserInterface.XAML;
 
 namespace Content.Oathlord.Client.Quest.Questarium;
 
+/// <summary>
+/// A control that displays related info about a quest.
+/// </summary>
 [GenerateTypedNameReferences]
 public sealed partial class QuestInfoControl : Control, IEntityControl
 {
@@ -18,7 +21,10 @@ public sealed partial class QuestInfoControl : Control, IEntityControl
         Populate(entMan);
     }
 
-    public QuestInfoControl() { }
+    public QuestInfoControl()
+    {
+        RobustXamlLoader.Load(this);
+    }
 
     private void Populate(IEntityManager entMan)
     {

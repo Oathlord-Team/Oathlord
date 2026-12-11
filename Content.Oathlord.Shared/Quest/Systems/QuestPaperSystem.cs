@@ -2,13 +2,15 @@ using Content.Oathlord.Shared.Quest.Components;
 
 namespace Content.Oathlord.Shared.Quest.Systems;
 
-/// <summary>
-/// This handles...
-/// </summary>
 public sealed partial class QuestPaperSystem : EntitySystem
 {
     [Dependency] private EntityQuery<QuestPaperComponent> _questPaperQuery = default!;
 
+    /// <summary>
+    /// Sets a quest to reference this paper.
+    /// </summary>
+    /// <param name="ent">The paper entity</param>
+    /// <param name="quest">The quest entity</param>
     public void SetQuest(Entity<QuestPaperComponent?> ent, EntityUid quest)
     {
         if (!_questPaperQuery.Resolve(ent.Owner, ref ent.Comp))

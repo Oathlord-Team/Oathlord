@@ -26,6 +26,11 @@ public sealed partial class QuestSystem
         return quest;
     }
 
+    /// <summary>
+    /// Sets relevant metadata on a quest.
+    /// </summary>
+    /// <param name="ent">The quest entity</param>
+    /// <param name="authors">The names of the entities that have written this quest.</param>
     public void SetQuestMetadata(Entity<QuestMetadataComponent?> ent, string authors)
     {
         if (!_questMetadataQuery.Resolve(ent.Owner, ref ent.Comp))
