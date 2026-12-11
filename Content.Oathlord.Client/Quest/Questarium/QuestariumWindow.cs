@@ -11,7 +11,10 @@ namespace Content.Oathlord.Client.Quest.Questarium;
 [GenerateTypedNameReferences]
 public sealed partial class QuestariumWindow : FancyWindow
 {
-    private EntityUid _owner;
+    /// <summary>
+    /// An action that gets triggered when the user presses the button to print a quest.
+    /// </summary>
+    public Action<NetEntity>? PrintQuestRequest;
 
     public QuestariumWindow()
     {
@@ -25,11 +28,8 @@ public sealed partial class QuestariumWindow : FancyWindow
         {
             var questInfo = new QuestInfoControl(quest, entMan);
             QuestContainer.AddChild(questInfo);
-        }
-    }
 
-    public void SetOwner(EntityUid owner)
-    {
-        _owner = owner;
+            questInfo.PrintQuestButton.OnPressed += _ => PrintQuestRequest?.Invoke(entMan.GetNetEntity(quest));
+        }
     }
 }

@@ -11,6 +11,18 @@ namespace Content.Oathlord.Shared.Quest.Components;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class QuestMachineComponent : Component;
 
+/// <summary>
+/// Message that requests to print a quest
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class QuestPrintMessage(NetEntity quest) : BoundUserInterfaceMessage
+{
+    /// <summary>
+    /// The quest that we want to print
+    /// </summary>
+    public NetEntity Quest = quest;
+}
+
 [Serializable, NetSerializable]
 public enum QuestMachineUiKey : byte
 {

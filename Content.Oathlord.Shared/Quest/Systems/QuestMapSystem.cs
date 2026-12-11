@@ -44,6 +44,14 @@ public sealed partial class QuestMapSystem : EntitySystem
         return (station, questMap);
     }
 
+    public bool HasQuest(Entity<QuestMapComponent?> ent, EntityUid quest)
+    {
+        if (!_questMapQuery.Resolve(ent.Owner, ref ent.Comp))
+            return false;
+
+        return ent.Comp.Container.ContainedEntities.Contains(quest);
+    }
+
     public List<EntityUid> GetQuests(Entity<QuestMapComponent?> ent)
     {
         if (!_questMapQuery.Resolve(ent.Owner, ref ent.Comp))

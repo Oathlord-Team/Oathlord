@@ -16,5 +16,5 @@ public sealed partial class QuestPaperComponent : Component
     /// Data will automatically be filled in this paper to show this quest.
     /// </summary>
     [DataField, AutoNetworkedField]
-    public EntityUid Quest;
+    public EntityUid? Quest;
 }

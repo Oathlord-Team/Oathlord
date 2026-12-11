@@ -34,4 +34,22 @@ public sealed partial class QuestSystem
         ent.Comp.Authors = authors;
         Dirty(ent);
     }
+
+    /// <summary>
+    /// Spawns a quest as a physical paper on a target.
+    /// </summary>
+    /// <param name="ent">The quest</param>
+    /// <param name="target">The target to spawn it to</param>
+    public void PrintQuest(Entity<QuestMetadataComponent?> ent, EntityUid target)
+    {
+        if (!_questMetadataQuery.Resolve(ent.Owner, ref ent.Comp))
+            return;
+
+        var xform = Transform(target);
+        var questPrint = PredictedSpawnAtPosition(ent.Comp.PaperProto, xform.Coordinates);
+
+        _questPaper.SetQuest(questPrint, ent);
+
+        _paper.SetContent(questPrint, "test");
+    }
 }

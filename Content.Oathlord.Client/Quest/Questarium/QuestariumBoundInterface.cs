@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Oathlord.Shared.Quest.Components;
 using Content.Oathlord.Shared.Quest.Systems;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
@@ -27,8 +28,9 @@ public sealed partial class QuestariumBoundInterface(EntityUid owner, Enum uiKey
 
         _window = this.CreateWindow<QuestariumWindow>();
 
-        _window.SetOwner(owner);
         _window.Populate(quests, EntMan);
+
+        _window.PrintQuestRequest += args => SendPredictedMessage(new QuestPrintMessage(args));
 
         _window.Open();
     }
