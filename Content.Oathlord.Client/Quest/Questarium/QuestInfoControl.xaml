@@ -1,0 +1,23 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<controls:QuestInfoControl
+    xmlns="https://spacestation14.io"
+    xmlns:controls="using:Content.Oathlord.Client.Quest.Questarium"
+    xmlns:ol="using:Content.Oathlord.Client.UserInterface.Controls"
+    xmlns:upstream="using:Content.Client.UserInterface.Controls">
+    <ol:ColorRect BackgroundColor="#818589" BorderColor="#DAA520" BorderThickness="4"/>
+    <VBox Margin="12" SeparationOverride="12">
+        <SpriteView Name="QuestIconView"/>
+        <VBox>
+            <Label HorizontalAlignment="Center" Name="QuestTitleLabel" Text="Invalid Title"/>
+            <upstream:Separator ColorOverride="#FFBF00" Thickness="4" MaxSize="128 8"/>
+        </VBox>
+        <RichTextLabel Name="QuestDescriptionLabel" Text="Invalid Description" HorizontalAlignment="Center"/>
+        <HBox SeparationOverride="6" Margin="0 2" HorizontalAlignment="Right" HorizontalExpand="True">
+            <Button Access="Internal" Name="RegisterQuestButton" Text="Register People"/>
+            <Button Access="Internal" Name="PrintQuestButton" Text="Print Quest"/>
+        </HBox>
+    </VBox>
+</controls:QuestInfoControl>

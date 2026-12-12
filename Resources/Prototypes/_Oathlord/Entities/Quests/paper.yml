@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: Paper
+  id: PaperQuest
+  name: Quest
+  description: A piece of paper containing a quest.
