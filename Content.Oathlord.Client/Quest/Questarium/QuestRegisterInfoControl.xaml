@@ -1,0 +1,8 @@
+<controls:QuestRegisterInfoControl
+    xmlns="https://spacestation14.io"
+    xmlns:controls="using:Content.Oathlord.Client.Quest.Questarium">
+    <Button Access="Internal" Name="RegisterIndividualButton" ToggleMode="True"/>
+    <HBox>
+        <Label Name="NameLabel"/>
+    </HBox>
+</controls:QuestRegisterInfoControl>

@@ -14,6 +14,11 @@ public sealed partial class QuestariumWindow : FancyWindow
     /// </summary>
     public Action<NetEntity>? PrintQuestRequest;
 
+    /// <summary>
+    /// An action that gets triggered when trying to open the register people window.
+    /// </summary>
+    public Action<NetEntity>? OpenRegisterWindowRequest;
+
     public QuestariumWindow()
     {
         RobustXamlLoader.Load(this);
@@ -28,6 +33,7 @@ public sealed partial class QuestariumWindow : FancyWindow
             QuestContainer.AddChild(questInfo);
 
             questInfo.PrintQuestButton.OnPressed += _ => PrintQuestRequest?.Invoke(entMan.GetNetEntity(quest));
+            questInfo.RegisterQuestButton.OnPressed += _ => OpenRegisterWindowRequest?.Invoke(entMan.GetNetEntity(quest));
         }
     }
 }

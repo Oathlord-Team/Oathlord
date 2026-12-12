@@ -9,7 +9,6 @@ namespace Content.Oathlord.Shared.Quest.Systems;
 public sealed partial class QuestSystem : EntitySystem
 {
     [Dependency] private MetaDataSystem _meta = default!;
-    [Dependency] private QuestPaperSystem _questPaper = default!;
     [Dependency] private PaperSystem _paper = default!;
 
     [Dependency] private EntityQuery<QuestComponent> _questQuery = default!;

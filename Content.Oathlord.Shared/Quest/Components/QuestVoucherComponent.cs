@@ -9,7 +9,7 @@ namespace Content.Oathlord.Shared.Quest.Components;
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 [AutoGenerateComponentState]
-public sealed partial class QuestPaperComponent : Component
+public sealed partial class QuestVoucherComponent : Component
 {
     /// <summary>
     /// The quest this paper represents.
@@ -17,4 +17,10 @@ public sealed partial class QuestPaperComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public EntityUid? Quest;
+
+    /// <summary>
+    /// The people who are assigned to this quest voucher.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public HashSet<EntityUid> Participants = new();
 }

@@ -16,7 +16,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </VBox>
         <RichTextLabel Name="QuestDescriptionLabel" Text="Invalid Description" HorizontalAlignment="Center"/>
         <HBox SeparationOverride="6" Margin="0 2" HorizontalAlignment="Right" HorizontalExpand="True">
-            <Button Name="RegisterQuestButton" Text="Register People"/>
+            <Button Access="Internal" Name="RegisterQuestButton" Text="Register People"/>
             <Button Access="Internal" Name="PrintQuestButton" Text="Print Quest"/>
         </HBox>
     </VBox>

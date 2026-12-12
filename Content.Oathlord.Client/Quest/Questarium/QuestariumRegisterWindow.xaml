@@ -1,0 +1,15 @@
+<controls:QuestariumRegisterWindow
+    xmlns="https://spacestation14.io"
+    xmlns:controls="using:Content.Oathlord.Client.Quest.Questarium"
+    Title="Register To Quest"
+    MinSize="300 700"
+    Resizable="False">
+    <VBox>
+        <ScrollContainer HScrollEnabled="False">
+            <VBox Name="GuildMemberContainer"/>
+        </ScrollContainer>
+        <Button Name="RegisterButton"
+                Text="Register Participants"
+                ToolTip="This will print a voucher. Give it to the participants, so they can extract the rewards."/>
+    </VBox>
+</controls:QuestariumRegisterWindow>

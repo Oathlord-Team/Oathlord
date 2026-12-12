@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Oathlord.Shared.Quest.Components;
-using Content.Shared.Paper;
 
 namespace Content.Oathlord.Shared.Quest.Systems;
 
 public sealed partial class QuestMachineSystem : EntitySystem
 {
     [Dependency] private QuestSystem _quest = default!;
+    [Dependency] private QuestVoucherSystem _questVoucher = default!;
     [Dependency] private QuestMapSystem _questMap = default!;
 
     public override void Initialize()
@@ -18,6 +18,7 @@ public sealed partial class QuestMachineSystem : EntitySystem
             subs =>
             {
                 subs.Event<QuestPrintMessage>(OnQuestPrint);
+                subs.Event<VoucherPrintMessage>(OnVoucherPrint);
             });
     }
 
@@ -27,6 +28,15 @@ public sealed partial class QuestMachineSystem : EntitySystem
         if (_questMap.GetQuestMap(ent) is not { } questMap || !_questMap.HasQuest(questMap.AsNullable(), quest))
             return;
 
-        _quest.PrintQuest(quest, ent);
+        _quest.PrintQuest(quest, ent, ent.Comp.QuestProto);
+    }
+
+    private void OnVoucherPrint(Entity<QuestMachineComponent> ent, ref VoucherPrintMessage args)
+    {
+        var quest = GetEntity(args.Quest);
+        if (_questMap.GetQuestMap(ent) is not { } questMap || !_questMap.HasQuest(questMap.AsNullable(), quest))
+            return;
+
+        _questVoucher.PrintVoucher(ent, quest, GetEntityList(args.Participants), ent.Comp.VoucherProto);
     }
 }

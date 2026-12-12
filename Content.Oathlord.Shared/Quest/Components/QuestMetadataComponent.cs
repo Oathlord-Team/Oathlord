@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared.Paper;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -17,10 +18,4 @@ public sealed partial class QuestMetadataComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public string Authors = string.Empty;
-
-    /// <summary>
-    /// The paper to spawn this as, if we ever want to print it.
-    /// </summary>
-    [DataField]
-    public EntProtoId<QuestPaperComponent> PaperProto = "PaperQuest";
 }

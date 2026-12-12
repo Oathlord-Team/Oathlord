@@ -5,5 +5,3 @@
   id: PaperQuest
   name: Quest
   description: A piece of paper containing a quest.
-  components:
-  - type: QuestPaper

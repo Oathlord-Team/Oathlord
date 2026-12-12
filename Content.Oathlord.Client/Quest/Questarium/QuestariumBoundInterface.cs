@@ -13,6 +13,7 @@ public sealed partial class QuestariumBoundInterface(EntityUid owner, Enum uiKey
     [Dependency] private QuestMapSystem _quest = default!;
 
     private QuestariumWindow? _window;
+    private QuestariumRegisterWindow? _registerWindow;
 
     protected override void Open()
     {
@@ -31,7 +32,19 @@ public sealed partial class QuestariumBoundInterface(EntityUid owner, Enum uiKey
         _window.Populate(quests, EntMan);
 
         _window.PrintQuestRequest += args => SendPredictedMessage(new QuestPrintMessage(args));
+        _window.OpenRegisterWindowRequest += OpenRegisterWindowRequest;
 
-        _window.Open();
+        _window.OnClose += WindowOnOnClose;
+    }
+
+    private void WindowOnOnClose()
+    {
+        _registerWindow?.Close();
+    }
+
+    private void OpenRegisterWindowRequest(NetEntity quest)
+    {
+        _registerWindow = this.CreateWindow<QuestariumRegisterWindow>();
+        _registerWindow.Populate(EntMan, new()); // todo: implement guild system
     }
 }

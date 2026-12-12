@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Oathlord.Shared.Quest.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Oathlord.Shared.Quest.Systems;
 
@@ -45,15 +46,14 @@ public sealed partial class QuestSystem
     /// </summary>
     /// <param name="ent">The quest</param>
     /// <param name="target">The target to spawn it to</param>
-    public void PrintQuest(Entity<QuestMetadataComponent?> ent, EntityUid target)
+    /// <param name="questProto">The quest prototype to spawn</param>
+    public void PrintQuest(Entity<QuestMetadataComponent?> ent, EntityUid target, [ForbidLiteral] EntProtoId questProto)
     {
         if (!_questMetadataQuery.Resolve(ent.Owner, ref ent.Comp))
             return;
 
         var xform = Transform(target);
-        var questPrint = PredictedSpawnAtPosition(ent.Comp.PaperProto, xform.Coordinates);
-
-        _questPaper.SetQuest(questPrint, ent);
+        var questPrint = PredictedSpawnAtPosition(questProto, xform.Coordinates);
 
         _paper.SetContent(questPrint, "test");
     }
